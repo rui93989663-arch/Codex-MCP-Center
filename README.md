@@ -1,2 +1,29 @@
-# Codex-MCP-Center
-Native MCP Manager and Marketplace for Codex Desktop
+# Codex MCP Center · MCP 管理中心
+
+[English](README.en.md) · [社区投稿 / Contributing](CONTRIBUTING.md) · [版本说明](RELEASES.md)
+
+在 Codex 侧栏搜索、收藏和管理 MCP 服务。内置 116 项目录，覆盖嵌入式、嘉立创 EDA、SolidWorks、开发工具等方向。47 项有快捷接入方式：12 项 npm、20 项 Python、6 项 GitHub 源码、9 项远程 HTTPS。数量指接入配方，不是全部实机验证通过的数量。
+
+**v1.4.0 · Windows**　界面为简体中文。项目组合切换用户级启停状态，不是项目隔离。订阅社区目录时填入发布仓库的 `owner/repo`，默认不订阅。
+
+非官方、本地 stdio MCP App，需要支持 global 侧栏入口的 Codex 桌面版。不是独立桌面程序。
+## 安装
+1. 安装并至少启动一次 Codex Desktop，确认能使用 Codex CLI，准备 Python 3.13（最低 3.11，单个服务要求可能更高）。解压 ZIP 至普通目录，不要直接在压缩包内运行。
+2. 在解压目录打开 PowerShell，审查脚本后运行 `python -I install.py --check`，再运行 `python -I install.py`。无需管理员权限。遇到重复注册会停止，不要覆盖已有目录。
+3. 完全退出并重开 Codex，点击「更多 → MCP 管理中心 v1.4.0」。侧栏入口由客户端提供，不保证所有客户端/账户都支持。服务 ID 为 mcp-center。
+4. 按需安装 Git、Node.js LTS（含 npm/npx）。连接检测可选依赖：在运行安装脚本的同一 Python 环境中安装 mcp SDK（例如独立虚拟环境中运行 python -m pip install "mcp==2.2.0"）。没有 SDK 仍可使用目录。
+5. 取消注册：`codex mcp remove mcp-center`，然后重启。不会移除用本工具添加的服务、缓存或用户数据。
+## 权限与限制
+本工具可更改用户级 config.toml，影响所有项目。操作前会存完整配置备份，可能含密钥。不要分享整个安装目录。手动注册的自定义服务不会自动接管。启用、握手和外部应用可用是三种状态。
+* npm 在服务启动时下载并运行。Python 与源码在确认后下载并安装到独立目录，检查启动文件成功后写入配置，保持 Codex 打开并等候完成。只固定主包版本或 Git 提交，不锁定全部传递依赖。源码、依赖安装及运行均可执行第三方代码，虚拟环境不是沙箱。请自行审查项目与许可证。
+* 远程类型写入固定 HTTPS 地址，不代登录；重启后在设置 → MCP 服务器中授权，或使用 codex mcp login 服务ID。按需配置额外 OAuth、令牌或数据库地址。对外调用可能发送工具参数。
+* Windows 的代理、路径长度、运行库、Git、SDK 和外部许可证可能影响部署。嘉立创需 EDA 端扩展、Bridge 或 easyeda CLI；SW 需本机 COM 与匹配版本；ROS 需 rosbridge，STM32 调试需探针和驱动。勿同时启动互斥的 COM 或串口服务。安装不等于硬件验收。
+* 仅 npm 提供版本检查。移除注册保留运行目录和缓存。自定义 GitHub 导入仅支持匹配既有目录或可核验的 npm 根包；源码安装只接受随版本发布的固定配方，不接受社区上传命令。
+## 共享与社区目录
+将本发布包的内容放入你自己的公开 GitHub 仓库根目录（默认分支 main），确认有权发布后创建 Release 并附 ZIP 与 SHA256。配置 main 分支保护，要求 PR、维护者批准和校验通过。不要授予投稿人直接写入 main 的权限。
+用户在「社区目录与投稿」填写 owner/repo 订阅。点击投稿跳转到 GitHub，Fork、编辑 community.json 数组并发起 PR。示例：
+```json
+[{"title":"示例工具","repo":"owner/project","desc":"中文用途及依赖","cat":"嵌入式"}]
+```
+只接受这四个字段，不上传代码、二进制、密钥、安装命令或私有项目资料。维护者核对真实仓库、维护状态、许可、权限、网络行为与安全风险。运行 python community.py 校验；建议仅允许改 community.json 的投稿，并审查 Actions 工作流。校验格式不代表可信。
+合并后，订阅者在页面可见且空闲时每 5 分钟检查一次，也可手动刷新；GitHub CDN 可能延迟。同步失败保留上次结果，重复仓库以本地目录为准。社区条目仅展示；转成可执行配方需要维护者审核并另发版本。订阅不会升级插件代码。

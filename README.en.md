@@ -1,0 +1,28 @@
+# Codex MCP Center for Windows
+
+[简体中文](README.md) · [Contribute a listing](CONTRIBUTING.md) · [Release notes](RELEASES.md)
+
+An unofficial local MCP App for desktop clients that support global sidebar entries. The interface is in Simplified Chinese. Browse 116 listings, filter by setup method, bookmark tools, and switch named sets of user-wide MCP settings. The catalog focuses on firmware, EasyEDA Pro, SolidWorks and software development.
+
+## Install
+
+1. Launch Codex Desktop at least once. Install Python 3.11 or later (3.13 recommended) and make sure the Codex CLI works. Download a release or the repository ZIP and extract it.
+2. Review the scripts. Open PowerShell in the folder containing `install.py` and run:
+
+   ```powershell
+   python -I install.py --check
+   python -I install.py
+   ```
+
+3. Quit and reopen Codex. Look under **More → MCP 管理中心**. Check registration with `codex mcp get mcp-center`. Existing installations are not overwritten.
+4. Install Git and Node.js/npm if a recipe needs them. The optional handshake check needs the Python MCP SDK in the same interpreter as the installer. To unregister the center, run `codex mcp remove mcp-center` and restart. This leaves other servers and local files intact.
+
+## Before adding a server
+
+The center edits user-wide configuration, not per-project settings. Configuration backups may contain secrets. Never publish your installed directory. Selecting a recipe may download, build and run third-party code with your privileges. Virtual environments are not security sandboxes. Review dependencies, licenses, permissions, and network access. Remote endpoints may require OAuth and receive tool inputs. Credentials, CAD licenses, EDA bridges, drivers and hardware are not included.
+
+The 47 shortcuts describe configuration or installation paths, not a guarantee of compatibility. A successful handshake is not a hardware test. Do not use configuration status as permission to flash or move a device.
+
+## Community
+
+Open **社区目录与投稿**, enter a trusted public GitHub repository as `owner/repo`, and subscribe. While the page is visible and idle it checks the main branch every five minutes. Refresh manually for another check. Community listings contain metadata only. Subscribing does not run code or update the plugin.

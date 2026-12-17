@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+backups/
+runtimes/
+library.json
+config.toml
+auth.json
+.env*
+.venv/
+*.zip

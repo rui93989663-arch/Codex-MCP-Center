@@ -1,0 +1,24 @@
+name: Check community catalog
+on:
+  pull_request:
+    paths: ['community.json']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Validate untrusted JSON with base branch validator
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha' > "$RUNNER_TEMP/pr-sha"
+          test "$(cat "$RUNNER_TEMP/pr-sha")" = "${{ github.event.pull_request.head.sha }}"
+          gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/community.json?ref=${{ github.event.pull_request.head.sha }}" > community.json
+          python3 -I community.py
