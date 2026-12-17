@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 362" font-family="Segoe UI,Microsoft YaHei,sans-serif" fill="#edf4ff" font-size="16">
+<title>精选市场 → 搜索 PlatformIO → 收藏</title>
+<style>@keyframes show{0%,30%{opacity:1}33.333%,97%{opacity:0}100%{opacity:1}}.scene{animation:show 9s infinite}@media(prefers-reduced-motion:reduce){.scene{animation:none}}</style>
+<rect width="960" height="362" rx="18" fill="#141920"/>
+<g transform="translate(28 22) scale(.48)"><rect width="100" height="100" rx="24" fill="#101e30"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8">
+<path stroke="#5fe4ca" d="M73 29 51 16 21 33V67L51 84 73 71"/>
+<path stroke="#8bb8ff" d="M38 40 52 50 38 60M54 50H78"/>
+<circle cx="79" cy="50" r="7" fill="#101e30" stroke="#5fe4ca" stroke-width="5"/></g></g>
+<text x="92" y="54" font-size="24" font-weight="700">MCP 管理中心</text>
+<g class="scene" opacity="1" style="animation-delay:-9s">
+<text x="930" y="51" text-anchor="end" fill="#5fe4ca">01 / 03　浏览精选市场</text>
+<text x="32" y="119" fill="#a2afc1">已安装</text><text x="142" y="119" fill="#8bb8ff">精选市场</text><text x="252" y="119" fill="#a2afc1">我的收藏</text>
+<path d="M142 134h65" stroke="#8bb8ff" stroke-width="3"/>
+<rect x="530" y="91" width="400" height="42" rx="9" fill="#232c38"/><text x="550" y="118" fill="#a2afc1">搜索名称、功能、仓库或服务 ID</text>
+<g transform="translate(30 161)">
+<rect width="286" height="170" fill="#202934" stroke="#364354" rx="14"/>
+<path transform="translate(20 22)" stroke="#5fe4ca" stroke-linejoin="round" stroke-width="2.5" fill="none" d="M0 15H7L11 3 18 27 22 15H30"/>
+<text x="64" y="44" font-size="20" font-weight="600">PlatformIO</text>
+<text x="243" y="46" font-size="28" fill="#a2afc1">☆</text>
+<text x="20" y="86" fill="#c4d0df">固件工程与编译</text>
+<text x="20" y="144" fill="#95abc3">嵌入式</text>
+<rect x="202" y="119" width="64" height="34" rx="8" fill="#36485f"/><text x="218" y="142">详情</text></g><g transform="translate(336 161)">
+<rect width="286" height="170" fill="#202934" stroke="#364354" rx="14"/>
+<path transform="translate(20 22)" stroke="#82bbff" stroke-linejoin="round" stroke-width="2.5" fill="none" d="M1 1H28V28H1ZM6 8H14L21 15V22M6 21H12V16"/>
+<text x="64" y="44" font-size="20" font-weight="600">嘉立创 EDA</text>
+<text x="243" y="46" font-size="28" fill="#a2afc1">☆</text>
+<text x="20" y="86" fill="#c4d0df">原理图与 PCB</text>
+<text x="20" y="144" fill="#95abc3">电子设计</text>
+<rect x="202" y="119" width="64" height="34" rx="8" fill="#36485f"/><text x="218" y="142">详情</text></g><g transform="translate(642 161)">
+<rect width="286" height="170" fill="#202934" stroke="#364354" rx="14"/>
+<path transform="translate(20 22)" stroke="#ff967d" stroke-linejoin="round" stroke-width="2.5" fill="none" d="M15 0 28 8V22L15 30 2 22V8ZM2 8 15 16 28 8M15 16V30"/>
+<text x="64" y="44" font-size="20" font-weight="600">SolidWorks</text>
+<text x="243" y="46" font-size="28" fill="#a2afc1">☆</text>
+<text x="20" y="86" fill="#c4d0df">零件与装配建模</text>
+<text x="20" y="144" fill="#95abc3">机械设计</text>
+<rect x="202" y="119" width="64" height="34" rx="8" fill="#36485f"/><text x="218" y="142">详情</text></g>
+</g>
+<g class="scene" opacity="0" style="animation-delay:-6s">
+<text x="930" y="51" text-anchor="end" fill="#5fe4ca">02 / 03　搜索嵌入式工具</text>
+<text x="32" y="119" fill="#a2afc1">已安装</text><text x="142" y="119" fill="#8bb8ff">精选市场</text><text x="252" y="119" fill="#a2afc1">我的收藏</text>
+<path d="M142 134h65" stroke="#8bb8ff" stroke-width="3"/>
+<rect x="530" y="91" width="400" height="42" rx="9" fill="#232c38"/><text x="550" y="118" fill="white">PlatformIO</text>
+<g transform="translate(30 161)">
+<rect width="286" height="170" fill="#202934" stroke="#364354" rx="14"/>
+<path transform="translate(20 22)" stroke="#5fe4ca" stroke-linejoin="round" stroke-width="2.5" fill="none" d="M0 15H7L11 3 18 27 22 15H30"/>
+<text x="64" y="44" font-size="20" font-weight="600">PlatformIO</text>
+<text x="243" y="46" font-size="28" fill="#ffcb67">☆</text>
+<text x="20" y="86" fill="#c4d0df">固件工程与编译</text>
+<text x="20" y="144" fill="#95abc3">嵌入式</text>
+<rect x="202" y="119" width="64" height="34" rx="8" fill="#36485f"/><text x="218" y="142">详情</text></g>
+</g>
+<g class="scene" opacity="0" style="animation-delay:-3s">
+<text x="930" y="51" text-anchor="end" fill="#5fe4ca">03 / 03　收藏后快速访问</text>
+<text x="32" y="119" fill="#a2afc1">已安装</text><text x="142" y="119" fill="#a2afc1">精选市场</text><text x="252" y="119" fill="#8bb8ff">我的收藏</text>
+<path d="M252 134h65" stroke="#8bb8ff" stroke-width="3"/>
+<rect x="530" y="91" width="400" height="42" rx="9" fill="#232c38"/><text x="550" y="118" fill="#a2afc1">搜索名称、功能、仓库或服务 ID</text>
+<g transform="translate(30 161)">
+<rect width="286" height="170" fill="#202934" stroke="#364354" rx="14"/>
+<path transform="translate(20 22)" stroke="#5fe4ca" stroke-linejoin="round" stroke-width="2.5" fill="none" d="M0 15H7L11 3 18 27 22 15H30"/>
+<text x="64" y="44" font-size="20" font-weight="600">PlatformIO</text>
+<text x="243" y="46" font-size="28" fill="#ffcb67">★</text>
+<text x="20" y="86" fill="#c4d0df">固件工程与编译</text>
+<text x="20" y="144" fill="#95abc3">嵌入式</text>
+<rect x="202" y="119" width="64" height="34" rx="8" fill="#36485f"/><text x="218" y="142">详情</text></g>
+</g>
+</svg>

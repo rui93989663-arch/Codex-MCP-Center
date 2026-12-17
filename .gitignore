@@ -8,3 +8,7 @@ auth.json
 .env*
 .venv/
 *.zip
+versions/
+versions.json
+update.lock
+server-legacy.py

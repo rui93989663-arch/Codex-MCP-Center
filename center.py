@@ -3,13 +3,12 @@ import library as lib
 import deploy,community
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent
+from updater import CODE, ROOT as BASE, VERSION, control
 CFG = BASE.parents[1] / "config.toml"
 BACK = BASE / "backups"
 TITLE = "MCP 管理中心"
-VERSION = "1.4.0"
 # A new resource identity prevents old sidebar documents surviving an upgrade.
-BUILD = hashlib.sha256(b"".join((BASE/f).read_bytes() for f in
+BUILD = hashlib.sha256(b"".join((CODE/f).read_bytes() for f in
     ("index.html","catalog.json","market.json","library.py","center.py","server.py","recipes.json","deploy.py","community.py"))).hexdigest()[:12]
 URI = f"ui://sidebar-probe/center-{VERSION}-{BUILD}.html"
 DATA = {
@@ -31,8 +30,8 @@ DATA = {
 PACK = {"context7":"@upstash/context7-mcp@4.9.14", "playwright":"@playwright/mcp@0.0.87",
         "sequential-thinking":"@modelcontextprotocol/server-sequential-thinking@2.2.1",
         "memory":"@modelcontextprotocol/server-memory@2.2.3"}
-CATALOG=json.loads((BASE/"catalog.json").read_text("utf8"))
-CATALOG.update(json.loads((BASE/"market.json").read_text("utf8")))
+CATALOG=json.loads((CODE/"catalog.json").read_text("utf8"))
+CATALOG.update(json.loads((CODE/"market.json").read_text("utf8")))
 for key, item in CATALOG.items():
     if "title" in item:
         DATA[key]=(item["title"],item["cat"],item["desc"])
@@ -193,6 +192,8 @@ def action(a):
     if op=="list":
         return snapshot()
     k=a.get("key","")
+    if op=="upgrade" and k in ("state","check","enable","disable","install","tick"):
+        return control(k)
     if op=="status" and k in deploy.PLANS:return deploy.status(k)
     raw=CFG.read_bytes()
     if digest(raw)!=a.get("rev"):

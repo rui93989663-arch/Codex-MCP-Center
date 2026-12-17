@@ -20,7 +20,7 @@ i{position:relative}
 i em{position:absolute;right:-4px;bottom:-5px;font:700 9px/14px system-ui;border-radius:4px;background:var(--panel);padding:0 3px;border:1px solid currentColor}
 #cats select{margin-left:auto}
 </style>
-<main><header><div><h1>MCP 管理中心 <small style="color:var(--accent)">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
+<main><header><div><h1>MCP 管理中心 <small style="color:var(--accent)">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
 <nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">＋ GitHub</button><input type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID" aria-label="搜索 MCP"></nav>
 <div class="row" style="margin-bottom:12px"><button id="community">社区目录与投稿</button><select id="kind" aria-label="部署类型"><option value="">全部部署方式</option><option value="auto">支持一键添加</option><option>Python</option><option>GitHub 源码</option><option>远程 HTTPS</option><option>npm</option><option>社区投稿</option></select><small id="count"></small></div>
 <div class="chips" id="cats"></div><div id="note" role="status"></div><div id="grid"></div></main>
@@ -264,6 +264,39 @@ async function run(op,r){
  }catch(e){msg=e.message}
  busy=false;render(msg)
 }
+const updates=$('updates')
+updates.onclick=()=>upgrade('state')
+async function upgrade(key){
+ if(!ready||busy||updates.disabled)return
+ updates.disabled=true
+ const panel=$('info'), box=$('body')
+ if(key!=='tick'){
+   box.replaceChildren();put(box,'p','正在处理版本信息…')
+   if(!panel.open)panel.showModal()
+ }
+ try{
+   const v=await rpc('tools/call',{name:'center_upgrade',arguments:{key,rev:data.rev}})
+   if(v.isError)throw Error()
+   const s=v.structuredContent||JSON.parse(v.content[0].text)
+   updates.textContent=s.message.includes('切换')?'重启生效':'版本更新'
+   if(key==='tick')return
+   box.replaceChildren()
+   put(box,'h2','管理中心 v__VERSION__')
+   put(box,'p',s.message)
+   put(box,'p','自动更新：'+(s.auto?'已开启':'已关闭')+' · 开启后，打开页面时每天最多检查一次，自动安装 GitHub 稳定版，重启生效。')
+   put(box,'p','仅更新管理中心。将信任 rui93989663-arch/Codex-MCP-Center 的发布代码；同源 SHA256 校验不等于签名。')
+   if(s.previous)put(box,'p','可回退至 v'+s.previous+' · 见安装教程')
+   const row=put(box,'div','','row')
+   btn(row,'检查更新',()=>upgrade('check'))
+   btn(row,s.auto?'关闭自动更新':'开启自动更新',()=>upgrade(s.auto?'disable':'enable'))
+   btn(row,'安装最新稳定版',()=>upgrade('install'),'primary')
+ }catch{
+   if(key!=='tick'){box.replaceChildren();put(box,'p','暂时无法更新，请稍后重试。')}
+ }finally{
+   updates.disabled=false
+   if(key!=='tick')btn(box,'关闭',()=>panel.close())
+ }
+}
 $('cancel').onclick=()=>$('modal').close()
 $('undo').onclick=()=>ask('undo',null,'撤销上次更改')
 $('reload').onclick=()=>data.channel?run('sync',{id:data.channel}):run('list')
@@ -272,6 +305,6 @@ $('q').oninput=()=>render()
 render()
 rpc('ui/initialize',{appInfo:{name:'mcp-center',version:'__VERSION__'},appCapabilities:{},protocolVersion:'2026-01-26'}).then(()=>{
  parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*')
- ready=true;run('list')
+ ready=true;run('list').then(()=>upgrade('tick'))
 }).catch(()=>render('未连接到 Codex 交互接口，当前仅展示配置快照。'))
 </script></html>

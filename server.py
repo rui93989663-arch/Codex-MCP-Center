@@ -1,10 +1,10 @@
 import sys,json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from center import BASE,TITLE,URI,VERSION,snapshot,action
+from center import CODE,TITLE,URI,VERSION,snapshot,action
 resource={"uri":URI,"name":TITLE,"mimeType":"text/html;profile=mcp-app"}
 tools=[]
-for op in ["open","list","test","on","off","add","undo","favorite","profile","apply","lookup","import","latest","update","remove","deploy","status","channel","sync"]:
+for op in ["open","list","test","on","off","add","undo","favorite","profile","apply","lookup","import","latest","update","remove","deploy","status","channel","sync","upgrade"]:
     ui={"visibility":["app"],"resourceUri":URI}
     meta={"ui":ui}
     if op=="open":
@@ -20,9 +20,9 @@ for op in ["open","list","test","on","off","add","undo","favorite","profile","ap
         "on":"启用服务","off":"停用服务","undo":"还原最近一次配置","profile":"保存当前组合","apply":"切换全局组合",
         "favorite":"切换收藏","lookup":"查询 GitHub 和 npm","import":"导入目录","remove":"移除服务配置",
         "deploy":"下载、构建并注册固定来源的第三方服务或注册远程 URL","channel":"订阅或取消公共目录","sync":"同步公共目录元数据",
-        "latest":"检查 npm 版本","update":"更新 npm 固定版本"} .get(op,"查看本地 MCP 服务"),
+        "latest":"检查 npm 版本","update":"更新 npm 固定版本","upgrade":"检查或安装管理中心稳定版，设置自动更新"} .get(op,"查看本地 MCP 服务"),
         "inputSchema":schema,"annotations":{"readOnlyHint":not write and op!="test",
-        "destructiveHint":write,"openWorldHint":op in ("test","add","on","lookup","import","latest","update","deploy","sync","channel")},"_meta":meta})
+        "destructiveHint":write,"openWorldHint":op in ("upgrade","test","add","on","lookup","import","latest","update","deploy","sync","channel")},"_meta":meta})
 
 def reply(m,p):
     if m=="initialize":
@@ -34,7 +34,7 @@ def reply(m,p):
     if m=="resources/list": return {"resources":[resource]}
     if m=="resources/templates/list": return {"resourceTemplates":[]}
     if m=="resources/read" and p["uri"]==URI:
-        html=(BASE/"index.html").read_text("utf8")
+        html=(CODE/"index.html").read_text("utf8")
         html=html.replace("__VERSION__",VERSION).replace("__STATE__",json.dumps(snapshot()).replace("<",r"\u003c"))
         return {"contents":[{**resource,"text":html}]}
     if m=="tools/call" and p["name"] in [t["name"] for t in tools]:

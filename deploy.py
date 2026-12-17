@@ -2,8 +2,8 @@
 import hashlib,json,os,re,shutil,subprocess,sys,threading,time,venv
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parent
-PLANS=json.loads((ROOT/"recipes.json").read_text("utf8"))
+from updater import ROOT, CODE
+PLANS=json.loads((CODE/"recipes.json").read_text("utf8"))
 STATE_LOCK=threading.Lock()
 
 def location(key):

@@ -1,0 +1,74 @@
+const vm=require('node:vm'),assert=require('node:assert')
+const page=require('fs').readFileSync('index.html','utf8')
+const code=page.split('<script>')[1].split('</script>')[0]
+const els={}
+function el(){return {value:'',children:[],style:{},append(x){this.children.push(x)},get childElementCount(){return this.children.length},replaceChildren(){this.children=[]},showModal(){},close(){}}}
+const state={rows:[{title:'PlatformIO',id:'platformio',installed:true,editable:true,test:true,active:true,desc:'编译',cat:'嵌入式'},{title:'Memory',id:'memory',package:'example',cat:'开发工具'}],rev:'demo'}
+let receive,called
+const calls=[]
+const parent={postMessage(m){
+ if(!m.id)return
+ called=m.params.name
+ calls.push(called)
+ const result=called==='center_upgrade'?{message:'尚未检查',auto:false}:called==='center_test'?{result:'ok'}:state
+ queueMicrotask(()=>receive({source:parent,data:{jsonrpc:'2.0',id:m.id,result:{structuredContent:result}}}))
+}}
+const ctx={parent,__STATE__:state,setTimeout,clearTimeout,addEventListener:(n,f)=>receive=f,document:{getElementById:k=>els[k]??=el(),createElement:el}}
+vm.runInNewContext(code,ctx)
+setImmediate(async()=>{
+ assert.deepEqual(calls.slice(-2),['center_list','center_upgrade'])
+ await els.updates.onclick()
+ assert(els.body.children.some(e=>e.textContent==='尚未检查'))
+ els.info.close()
+ assert(!els.reload.disabled)
+ assert.equal(els.grid.childElementCount,1)
+ els.q.value='missing';els.q.oninput()
+ assert(els.grid.children[0].textContent.includes('没有匹配'))
+ els.q.value='';els.q.oninput()
+ els.tabs.children[1].onclick()
+ assert.equal(els.grid.children[0].children[0].children[1].children[0].textContent,'Memory')
+ els.tabs.children[0].onclick()
+ els.grid.children[0].children.at(-1).children[1].children[0].onclick()
+ els.yes.onclick()
+ await new Promise(setImmediate)
+ assert.equal(called,'center_test')
+ assert(els.note.textContent.includes('ok'))
+ const catalog=require('./catalog.json')
+ for(const [id,item] of Object.entries(catalog)){
+   if(item.title)state.rows.push({...item,id,market:true,package:item.pkg||'',origin:'精选目录'})
+ }
+ els.tabs.children[1].onclick()
+ const cards=()=>els.grid.children
+ const actions=card=>card.children.at(-1).children[1].children
+ assert.equal(cards().length,20)
+ assert.deepEqual(actions(cards()[0]).map(x=>x.textContent),['详情'])
+ actions(cards()[0])[0].onclick()
+ assert.equal(els.body.children.find(x=>x.href).href,'https://github.com/Adancurusul/embedded-debugger-mcp')
+ const sort=els.cats.children.at(-1)
+ sort.value='星数从高到低';sort.onchange()
+ assert.equal(cards()[0].children[0].children[1].children[0].textContent,'MarkItDown')
+ els.q.value='sw';els.q.oninput()
+ assert(cards().length>=3)
+ els.q.value='easyeda-copilot';els.q.oninput()
+ assert.equal(cards().length,1)
+ actions(cards()[0]).at(-1).onclick()
+ els.body.children.at(-1).children.at(-1).onclick()
+ assert(els.detail.textContent.includes('easyeda-copilot-mcp@1.3.3'))
+ for(const [id,item] of Object.entries(require('./market.json')))state.rows.push({...item,id,market:true,package:item.pkg||'',origin:'精选目录'})
+ els.q.value='';els.q.oninput()
+ assert.equal(cards().length,113)
+ els.repo.onclick()
+ els.body.children[2].value='https://github.com/jgraph/drawio-mcp'
+ els.body.children.at(-1).children.at(-1).onclick()
+ assert(els.body.children.some(el=>el.textContent.includes('@drawio/mcp@')))
+ els.profiles.onclick()
+ assert.equal(els.body.children[0].textContent,'项目组合')
+ const plans=require('./recipes.json')
+ for(const row of state.rows)row.plan=plans[row.id]
+ els.q.value='jlcmcp';els.q.oninput()
+ actions(cards()[0])[0].onclick()
+ assert(els.detail.textContent.includes(plans.jlcmcp[1]))
+ els.community.onclick()
+ assert.equal(els.body.children[0].textContent,'社区目录与投稿')
+ console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual and npm actions OK')
+})

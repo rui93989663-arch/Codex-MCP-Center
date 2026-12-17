@@ -1,10 +1,19 @@
+<img src="docs/logo.svg" width="84" alt="Codex MCP Center">
+
 # Codex MCP Center for Windows
 
 [简体中文](README.md) · [Contribute a listing](CONTRIBUTING.md) · [Release notes](RELEASES.md)
 
 An unofficial local MCP App for desktop clients that support global sidebar entries. The interface is in Simplified Chinese. Browse 116 listings, filter by setup method, bookmark tools, and switch named sets of user-wide MCP settings. The catalog focuses on firmware, EasyEDA Pro, SolidWorks and software development.
 
+![Animated example: search and bookmark](docs/demo.svg)
+
 ## Install
+
+[Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
+
+**v1.5.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+
 
 1. Launch Codex Desktop at least once. Install Python 3.11 or later (3.13 recommended) and make sure the Codex CLI works. Download a release or the repository ZIP and extract it.
 2. Review the scripts. Open PowerShell in the folder containing `install.py` and run:
