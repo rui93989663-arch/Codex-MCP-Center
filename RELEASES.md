@@ -1,3 +1,13 @@
+# v1.5.1 · Windows
+
+Python 和 GitHub 源码部署新增实时进度条，每秒刷新步骤和用时。pip 或 Git 提供进度时显示当前文件或操作的百分比，不代表整个任务。重新打开页面可继续查看仍在运行的任务。远程 HTTPS 注册和 npm 启动时下载不经过此进度条。
+
+v1.5.0 用户打开「版本更新 → 安装最新稳定版」，完成后完全退出并重启 Codex。
+
+Python and GitHub source deployments now show live steps, elapsed time and available pip/Git progress. Reopen the panel to resume tracking a running job. For v1.5.0, choose 版本更新 → 安装最新稳定版 and restart Codex.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v1.5.1/docs/INSTALL.md)
+
 # v1.5.0 · Windows
 
 新增管理中心稳定版检查、手动安装、可选每日自动更新、SHA256 校验及版本回退。新增 Logo、市场操作动图与双语安装教程。v1.4.0 用户请先运行 `python -I install.py --upgrade --check`，通过后运行 `python -I install.py --upgrade`。重启 Codex 生效。

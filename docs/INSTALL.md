@@ -6,18 +6,20 @@
 
 安装 Python 3.11 以上版本（推荐 3.13），启动一次支持全局 MCP App 入口的 Codex Desktop。普通用户打开 PowerShell，确认 `python -V` 和 `codex --version` 可用。安装器也会尝试定位 Microsoft Store 版 Codex。
 
-从同一个 Release 的 Assets 下载 Windows.zip 和 SHA256SUMS.txt，放在同一文件夹。以下以 v1.5.0 为例，在该文件夹中运行：
+从同一个 Release 的 Assets 下载 Windows.zip 和 SHA256SUMS.txt，放在同一文件夹。以下以 v1.5.1 为例，在该文件夹中运行：
 
 ```powershell
-$zip = 'Codex-MCP-Center-v1.5.0-Windows.zip'
+$zip = 'Codex-MCP-Center-v1.5.1-Windows.zip'
 if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne ((Get-Content .\SHA256SUMS.txt -Raw) -split '\s+')[0]) { throw 'SHA256 mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\center-150
-cd .\center-150\Codex-MCP-Center
+Expand-Archive -LiteralPath $zip -DestinationPath .\center-151
+cd .\center-151\Codex-MCP-Center
 ```
 
 校验失败就停止。同源校验只能检测不一致，不是独立签名。请审阅解压后的脚本。
 
-## 2 · 二选一
+## 2 · 选择安装方式
+
+已安装 v1.5.0：直接在管理中心选择「版本更新 → 安装最新稳定版」，然后重启 Codex。无需运行安装脚本。
 
 首次安装：
 
@@ -38,7 +40,7 @@ python -I install.py --upgrade
 
 ## 3 · 打开和验证
 
-完全退出并重新启动 Codex → 左侧「更多」→「MCP 管理中心 v1.5.0」。打开精选市场，搜索 PlatformIO，点星标并在「我的收藏」核对。若注册成功却没有入口，检查自定义边栏、客户端版本和 MCP 启用状态。客户端不支持入口时，重复安装无效。
+完全退出并重新启动 Codex → 左侧「更多」→「MCP 管理中心 v1.5.1」。打开精选市场，搜索 PlatformIO，点星标并在「我的收藏」核对。若注册成功却没有入口，检查自定义边栏、客户端版本和 MCP 启用状态。客户端不支持入口时，重复安装无效。
 
 ## 4 · 更新和回退
 

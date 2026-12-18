@@ -2,7 +2,7 @@ const vm=require('node:vm'),assert=require('node:assert')
 const page=require('fs').readFileSync('index.html','utf8')
 const code=page.split('<script>')[1].split('</script>')[0]
 const els={}
-function el(){return {value:'',children:[],style:{},append(x){this.children.push(x)},get childElementCount(){return this.children.length},replaceChildren(){this.children=[]},showModal(){},close(){}}}
+function el(){return {value:'',children:[],style:{},dataset:{},removeAttribute(k){delete this[k]},scrollIntoView(){},append(x){this.children.push(x)},get childElementCount(){return this.children.length},replaceChildren(){this.children=[]},showModal(){},close(){}}}
 const state={rows:[{title:'PlatformIO',id:'platformio',installed:true,editable:true,test:true,active:true,desc:'编译',cat:'嵌入式'},{title:'Memory',id:'memory',package:'example',cat:'开发工具'}],rev:'demo'}
 let receive,called
 const calls=[]
@@ -17,6 +17,17 @@ const ctx={parent,__STATE__:state,setTimeout,clearTimeout,addEventListener:(n,f)
 vm.runInNewContext(code,ctx)
 setImmediate(async()=>{
  assert.deepEqual(calls.slice(-2),['center_list','center_upgrade'])
+ const demo={title:'ROS MCP'}
+ ctx.showInstall(demo,{pending:true,step:2,total:4,elapsed:12,detail:'当前文件下载',percent:43})
+ assert.equal(els.installBar.value,1)
+ assert.equal(els.installDetail.textContent,'当前文件下载 43%')
+ assert(els.installTime.textContent.includes('12 秒'))
+ ctx.showInstall(demo,{pending:false,step:2,total:4})
+ assert.equal(els.installBox.dataset.state,'failed')
+ ctx.showInstall(demo,{pending:false,success:true,step:4,total:4})
+ assert.equal(els.installBar.value,4)
+ els.dismiss.onclick()
+ assert(els.installBox.hidden)
  await els.updates.onclick()
  assert(els.body.children.some(e=>e.textContent==='尚未检查'))
  els.info.close()

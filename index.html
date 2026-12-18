@@ -19,11 +19,21 @@ article p{margin:7px 0}.meta{margin-bottom:6px}
 i{position:relative}
 i em{position:absolute;right:-4px;bottom:-5px;font:700 9px/14px system-ui;border-radius:4px;background:var(--panel);padding:0 3px;border:1px solid currentColor}
 #cats select{margin-left:auto}
+#installBox{position:sticky;top:8px;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0 18px;box-shadow:0 5px 20px #0002;overflow-wrap:anywhere}
+#installBox footer{gap:6px}#installBox progress{display:block;width:100%;height:9px;accent-color:var(--accent);margin:9px 0}
+#installBox[data-state="failed"]{border-color:#df775a}#installBox[data-state="done"] progress{accent-color:#28b589}
+#installBox small{font-variant-numeric:tabular-nums}
 </style>
 <main><header><div><h1>MCP 管理中心 <small style="color:var(--accent)">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
 <nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">＋ GitHub</button><input type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID" aria-label="搜索 MCP"></nav>
 <div class="row" style="margin-bottom:12px"><button id="community">社区目录与投稿</button><select id="kind" aria-label="部署类型"><option value="">全部部署方式</option><option value="auto">支持一键添加</option><option>Python</option><option>GitHub 源码</option><option>远程 HTTPS</option><option>npm</option><option>社区投稿</option></select><small id="count"></small></div>
-<div class="chips" id="cats"></div><div id="note" role="status"></div><div id="grid"></div></main>
+<div class="chips" id="cats"></div><div id="note" role="status"></div>
+<section id="installBox" hidden aria-label="安装进度">
+<footer><strong id="installTitle"></strong><small id="installTime"></small></footer>
+<progress id="installBar" aria-label="已完成安装步骤"></progress>
+<footer><span id="installPhase" role="status"></span><small id="installDetail"></small><button id="dismiss">收起</button></footer>
+</section>
+<div id="grid"></div></main>
 <dialog id="modal"><b id="heading"></b><p id="detail"></p><footer><button id="cancel">取消</button><button class="primary" id="yes">确认</button></footer></dialog>
 <dialog id="info" aria-label="服务详情"><div id="body"></div></dialog>
 <script>
@@ -119,6 +129,20 @@ function put(root,tag,text,cls=''){
 function btn(root,text,fn,cls=''){const b=put(root,'button',text,cls);b.onclick=fn;return b}
 let sortMode='方向优先'
 let kind='',job=null
+$('dismiss').onclick=()=>$('installBox').hidden=true
+function showInstall(r,s){
+ const box=$('installBox'),bar=$('installBar'),total=s.total||0
+ box.hidden=false
+ box.dataset.state=s.pending?'running':s.success?'done':'failed'
+ $('dismiss').hidden=!!s.pending
+ $('installTitle').textContent=r.title+' · '+(s.pending?'安装中':s.success?'安装完成':'安装未完成')
+ $('installTime').textContent=(total?'步骤 '+(s.step||0)+' / '+total+'　':'')+'已用 '+(s.elapsed||0)+' 秒'
+ bar.max=total||1
+ if(!total&&s.pending)bar.removeAttribute('value')
+ else bar.value=s.success?bar.max:Math.max(0,(s.step||0)-1)
+ $('installPhase').textContent=s.status
+ $('installDetail').textContent=(s.detail||'')+(Number.isFinite(s.percent)?' '+s.percent+'%':'')
+}
 $('kind').onchange=()=>{kind=$('kind').value;render()}
 $('community').onclick=()=>{
  const panel=$('info'),box=$('body');box.replaceChildren()
@@ -235,7 +259,12 @@ function ask(op,r,name){
 }
 async function run(op,r){
  if(busy)return
- busy=true;render(op==='test'?'正在独立启动并握手…':'正在读取或更新配置…')
+ busy=true
+ if(op!=='status')render(op==='test'?'正在独立启动并握手…':'正在读取或更新配置…')
+ if(op==='deploy'&&r.plan[0]!=='http'){
+   showInstall(r,{pending:true,status:'正在准备部署…'})
+   $('installBox').scrollIntoView({block:'nearest'})
+ }
  let msg
  try{
  const args=op==='list'?{}:{rev:data.rev,...(r?{key:r.id}:{}),...(r?.target?{target:r.target}:{})}
@@ -243,11 +272,12 @@ async function run(op,r){
  if(v.isError)throw Error(op==='sync'||op==='channel'?'社区目录同步失败，已保留原目录。检查仓库、main 分支、community.json 和网络。':op==='lookup'?'无法验证该仓库的 npm 启动入口，请检查网络、地址或按仓库说明手动配置。':'操作失败，请刷新并核对配置与依赖。')
  const result=v.structuredContent||JSON.parse(v.content[0].text)
  if(result.status){
+   showInstall(r,result)
    msg=r.title+' · '+result.status
    if(result.pending){
      job=r
-     setTimeout(()=>{busy=false;run('status',job)},2500)
-     render(msg);return
+     setTimeout(()=>{busy=false;run('status',job)},1000)
+     $('note').textContent='请保持 Codex 打开，安装进度每秒刷新。';return
    }
    job=null
    const fresh=await rpc('tools/call',{name:'center_list',arguments:{}})
@@ -261,7 +291,13 @@ async function run(op,r){
  else if(op==='import'){tab='精选市场';cat='自定义';kind='';$('kind').value='';$('q').value='';msg='已导入。请审查后点击添加。'}
  else if(op==='profile'||op==='favorite'){cat='全部';msg='偏好已保存。'}
  else if(op!=='list')msg='已保存。请完全退出并重新启动 Codex 使配置生效。'}
- }catch(e){msg=e.message}
+ }catch(e){
+   msg=e.message
+   if(op==='status'||op==='deploy'){
+     job=null
+     showInstall(r,{status:'无法获取进度，请刷新核对安装状态。'})
+   }
+ }
  busy=false;render(msg)
 }
 const updates=$('updates')
@@ -305,6 +341,10 @@ $('q').oninput=()=>render()
 render()
 rpc('ui/initialize',{appInfo:{name:'mcp-center',version:'__VERSION__'},appCapabilities:{},protocolVersion:'2026-01-26'}).then(()=>{
  parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*')
- ready=true;run('list').then(()=>upgrade('tick'))
+ ready=true;run('list').then(()=>{
+   const active=data.rows.find(r=>r.id===data.running)
+   if(active)run('status',active)
+   else upgrade('tick')
+ })
 }).catch(()=>render('未连接到 Codex 交互接口，当前仅展示配置快照。'))
 </script></html>

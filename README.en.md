@@ -12,7 +12,9 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-**v1.5.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+**v1.5.1** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+
+Python and GitHub source installs show steps and elapsed time every second. Percentages refer to the current file or Git operation, not the whole installation.
 
 
 1. Launch Codex Desktop at least once. Install Python 3.11 or later (3.13 recommended) and make sure the Codex CLI works. Download a release or the repository ZIP and extract it.

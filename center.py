@@ -104,7 +104,15 @@ def snapshot():
              editable=local, test=local and k in catalog and bool(v.get("command")),
              package=pkg, transport="HTTP" if "url" in v else "本地" if k in servers else ""))
     rev=digest(raw)
-    return dict(rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],channel=feed.get("source",""))
+    running=""
+    for key in deploy.PLANS:
+        try:
+            if deploy.status(key).get("pending"):
+                running=key
+                break
+        except (ValueError,OSError,KeyError,TypeError,AttributeError):
+            continue
+    return dict(rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],channel=feed.get("source",""),running=running)
 
 def change(raw,k,op,target=None):
     data=read(raw)
