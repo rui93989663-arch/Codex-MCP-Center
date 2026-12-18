@@ -137,6 +137,39 @@ def status(k):
         obj["elapsed"]=max(0,int(time.time()-obj["started"]))
     return obj
 
+def orphan_runtimes(active_keys,root=ROOT):
+    """Return unreferenced 14-hex runtime directories (never symlinks or active jobs)."""
+    base=root/"runtimes"
+    if not base.is_dir() or base.is_symlink():
+        return []
+    keep={location(k).name for k in active_keys if k in PLANS}
+    for k in PLANS:
+        try:
+            if (location(k)/"status.json").is_file() and status(k).get("pending"):
+                keep.add(location(k).name)
+        except Exception:
+            keep.add(location(k).name)
+    found=[]
+    for entry in base.iterdir():
+        if entry.is_symlink() or not entry.is_dir() or not re.fullmatch(r"[a-f0-9]{14}",entry.name):
+            continue
+        if entry.name in keep:
+            continue
+        total=0
+        for p in entry.rglob("*"):
+            if not p.is_symlink() and p.is_file():
+                try:total+=p.stat().st_size
+                except OSError:pass
+        found.append((entry,total))
+    return found
+
+def clean_orphans(active_keys,root=ROOT):
+    removed=0
+    for entry,_ in orphan_runtimes(active_keys,root):
+        shutil.rmtree(entry,ignore_errors=False)
+        removed+=1
+    return removed
+
 def start(k,repo,commit):
     root=location(k)
     root.mkdir(exist_ok=True,parents=True)

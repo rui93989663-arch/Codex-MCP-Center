@@ -107,6 +107,19 @@ const workflows={
    '理解代码':'serena context7 jgravelle-jcodemunch-mcp isaacphi-mcp-language-server',
    '版本管理':'git-local github','页面检查':'playwright chrome-devtools'}]
 }
+const CONFLICTS=[
+ ['探针调试',new Set(['embedded-debugger','probe-debug','zeraissh-stm32-gdb-mcp','labwired'])],
+ ['串口工具',new Set(['serial-mcp','es617-serial-mcp-server','adancurusul-serial-mcp-server'])],
+ ['嘉立创 EDA 桥接',new Set(['easyeda-pro','jlcmcp','oaslananka-easyeda-mcp-pro','hs150521-jlceda-mcp-community'])],
+ ['SolidWorks COM 实例',new Set(['solidworks','sw-automation','sw-ts','sw-python','hjbaard-solidworks-mcp','andrewbartels1-solidworksmcp-python','mwdandoms-swforge'])]
+]
+function conflictFor(ids){
+ const set=new Set(ids)
+ return CONFLICTS.map(([name,group])=>[name,[...group].filter(id=>set.has(id))]).filter(([,hits])=>hits.length>1)
+}
+function formatSize(bytes){
+ return bytes<1048576?Math.max(1,Math.round(bytes/1024))+' KB':(bytes/1048576).toFixed(1)+' MB'
+}
 let scene='STM32 调试'
 let recognition=''
 const measured=new Map()
@@ -174,6 +187,16 @@ function switchScene(labels){
  put(box,'p','全局更改，影响所有项目。启用可能运行第三方程序。重启 Codex 生效，可用「撤销上次更改」还原。','caution')
  const foot=put(box,'footer','')
  btn(foot,'取消',()=>panel.close())
+ const resolveBtn=btn(foot,'同组只留首项',()=>{
+   const seen=new Set()
+   for(const [r,f] of choices){
+     if(!f.checked)continue
+     const grp=CONFLICTS.find(([,g])=>g.has(r.id))?.[0]
+     if(grp&&seen.has(grp))f.checked=false
+     else if(grp)seen.add(grp)
+   }
+   update()
+ })
  const rev=data.rev
  let changes
  const apply=btn(foot,'确认切换',()=>{
@@ -184,9 +207,14 @@ function switchScene(labels){
    const changed=choices.filter(([r,f])=>r.active!==f.checked)
    changes=Object.fromEntries(changed.map(([r,f])=>[r.id,f.checked]))
    const off=changed.filter(([,f])=>!f.checked).map(([r])=>r)
+   const activeIds=choices.filter(([,f])=>f.checked).map(([r])=>r.id)
+   const clashes=conflictFor(activeIds)
+   resolveBtn.disabled=!clashes.length
    const selected=choices.some(([r,f])=>f.checked&&labels.has(r.id))
    apply.disabled=!changed.length||!selected
-   review.textContent=(!selected?'请先选择本场景的可管理服务。':changed.map(([r,f])=>(f.checked?'启用 ':'停用 ')+r.id).join('\n')||'无需更改。')+(off.length?'\n拟停用项：'+footprint(off):'')
+   const titleOf=id=>rows.find(x=>x.id===id)?.title||id
+   const clashText=clashes.length?'\n⚠ 互斥冲突：'+clashes.map(([g,ids])=>g+'（'+ids.map(titleOf).join('、')+'）').join('；'):''
+   review.textContent=(!selected?'请先选择本场景的可管理服务。':changed.map(([r,f])=>(f.checked?'启用 ':'停用 ')+r.id).join('\n')||'无需更改。')+(off.length?'\n拟停用项：'+footprint(off):'')+clashText
  }
  update();panel.showModal();panel.scrollTop=0
 }
@@ -219,13 +247,20 @@ function drawBench(rows){
  const tools=put(box,'section','','benchTools'),line=put(tools,'div','','row')
  btn(line,'识别工程',identify)
  btn(line,'一键切换环境',()=>switchScene(labels),'primary').disabled=!ready||busy
- put(line,'small',recognition||'手动选择场景 · 仅确认切换后写入配置')
  const active=rows.filter(r=>r.installed&&r.active)
+ const testable=active.filter(r=>r.editable&&r.test)
+ btn(line,'全量体检',auditAll).disabled=!ready||busy||!testable.length
+ if(data.orphans?.count)btn(line,'清理闲置环境 ('+data.orphans.count+' · '+formatSize(data.orphans.bytes)+')',()=>ask('clean',null,'清理闲置运行目录')).disabled=!ready||busy
+ put(line,'small',recognition||'手动选择场景 · 仅确认切换后写入配置')
  const spare=active.filter(r=>r.editable&&known.has(r.id)&&!labels.has(r.id))
  const stats=put(tools,'footer','')
  put(stats,'strong','上下文优化 · '+active.length+' 项启用')
  put(stats,'span',footprint(active))
- put(tools,'small','可精简 '+spare.length+' 项：'+(spare.map(r=>r.title).join('、')||'暂无')+'。点服务「检测」采样，仅当前页面有效。工具声明按 UTF-8 字节数 ÷ 4 粗估，不是实际对话占用。')
+ const heavy=active.map(r=>[r,measured.get(r.id)]).filter(([,s])=>s&&(s.tools>=30||s.tokens>=4000||s.ms>=3000))
+ if(heavy.length)put(tools,'small','开销/耗时预警：'+heavy.map(([r,s])=>r.title+'（'+s.tools+' 工具 / '+s.tokens+' tokens'+(s.ms?' / '+s.ms+' ms':'')+'）').join('、'),'caution')
+ const clashes=conflictFor(active.map(r=>r.id))
+ if(clashes.length)put(tools,'small','互斥冲突提醒：'+clashes.map(([g,ids])=>g+'（'+ids.map(id=>rows.find(x=>x.id===id)?.title||id).join('、')+'）').join('；'),'caution')
+ put(tools,'small','可精简 '+spare.length+' 项：'+(spare.map(r=>r.title).join('、')||'暂无')+'。点「全量体检」或单项「检测」采样并持久保存。工具声明按 UTF-8 字节数 ÷ 4 粗估，不是实际对话占用。')
  const env=put(box,'div','','row checks')
  put(env,'strong','本机预检')
  for(const [k,ok] of Object.entries(data.environment||{}))put(env,'small',(ok?'✓ ':'未找到 ')+k,ok?'ok':'')
@@ -245,6 +280,9 @@ function details(r){
  const head=put(box,'div','','row')
  symbol(head,r);put(head,'b',r.title)
  put(box,'p',r.desc)
+ if(r.missing_env?.length){
+   put(box,'p','缺少环境变量：'+r.missing_env.join('、')+'（仅检查变量名是否已设置，不读取值）','caution')
+ }
  if(checks(r)){
    put(box,'h3','安装前预检')
    put(box,'p',checks(r)+'。仅检查本机工具，不代表服务可用。')
@@ -278,6 +316,13 @@ function details(r){
 }
 const $=id=>document.getElementById(id), pending=new Map(), tests=new Map()
 let data=__STATE__, tab='已安装',cat='全部',seq=0,busy=false,ready=false
+function syncChecks(d){
+ for(const [id,s] of Object.entries(d?.checks||{})){
+   measured.set(id,s)
+   if(!tests.has(id))tests.set(id,'上次体检 · '+(s.partial?'首批':'')+s.tools+' 个工具 · 约 '+s.tokens+' tokens'+(s.ms?' · '+s.ms+' ms':''))
+ }
+}
+syncChecks(data)
 function rpc(method,params){
  return new Promise((resolve,reject)=>{
  const id=++seq,t=setTimeout(()=>{pending.delete(id);reject(Error('请求超时，请刷新核对状态'))},30000)
@@ -408,6 +453,7 @@ function render(msg=''){
  fav.title=r.favorite?'取消收藏':'收藏';fav.disabled=busy||!ready
  put(card,'p',r.desc);put(card,'output',tests.get(r.id)||'')
  if(bench.labels)put(card,'div',bench.labels.get(r.id),'hint')
+ if(r.missing_env?.length)put(card,'small','缺少环境变量：'+r.missing_env.join('、'),'caution')
  const pre=checks(r)
  if(pre.startsWith('未找到'))put(card,'small',pre,'caution')
  else if(bench.labels&&pre)put(card,'small',pre,'hint')
@@ -425,14 +471,37 @@ function render(msg=''){
 
 function ask(op,r,name){
  $('heading').textContent=name+' '+(r?.title||'')
+ const onClash=op==='on'&&r?conflictFor([...data.rows.filter(x=>x.installed&&x.active).map(x=>x.id),r.id]):[]
+ const clashWarn=onClash.length?'⚠ 注意：当前已启用同组互斥服务（'+onClash.map(([g,ids])=>g+'：'+ids.filter(id=>id!==r.id).map(id=>data.rows.find(x=>x.id===id)?.title||id).join('、')).join('；')+'），同时开启可能抢占串口、探针或软件实例。\n\n':''
  $('detail').textContent=op==='test'?'将启动已配置的服务进程，可能下载依赖或联网。仅握手并列出工具，不执行工具。':
+ op==='clean'?'将清理 '+(data.orphans?.count||0)+' 个已卸载服务的闲置运行目录（约 '+formatSize(data.orphans?.bytes||0)+'），不影响已安装服务和 config.toml 配置。':
  op==='undo'?'恢复管理中心上次更改前的配置。仅当前版本匹配时可用。':
  op==='import'?'仅收藏到本地目录，不运行代码。尚未验证工具安全性或 MCP 兼容性。\n'+r.id+'\n'+r.target:
- (op==='apply'?r.notice+'\n\n':op==='remove'?'移除该服务的注册配置，不删除 npm 缓存或用户数据。\n':op==='update'?r.current+' → '+r.target+'\n启动时将执行新版本。\n':op==='add'?'启动时将下载并执行第三方代码：\nnpx -y '+r.package+'\n\n':'')+
+ clashWarn+(op==='apply'?r.notice+'\n\n':op==='remove'?'移除该服务的注册配置，不删除 npm 缓存或用户数据。\n':op==='update'?r.current+' → '+r.target+'\n启动时将执行新版本。\n':op==='add'?'启动时将下载并执行第三方代码：\nnpx -y '+r.package+'\n\n':'')+
  '写入用户级 config.toml，影响所有项目。修改前会在本机备份完整配置，可能包含敏感信息，请勿分享备份。重启 Codex 后生效。'
  if(op==='deploy')$('detail').textContent=preview(r)+'\n\n'+$('detail').textContent
  $('yes').onclick=()=>{$('modal').close();run(op,r)}
  $('modal').showModal()
+}
+async function auditAll(){
+ if(busy||!ready)return
+ const targets=data.rows.filter(r=>r.installed&&r.editable&&r.test&&r.active)
+ if(!targets.length)return
+ busy=true
+ let ok=0
+ for(let i=0;i<targets.length;i++){
+   const r=targets[i]
+   render('正在体检 ('+(i+1)+'/'+targets.length+')：'+r.title+'…')
+   try{
+     const v=await rpc('tools/call',{name:'center_test',arguments:{key:r.id,rev:data.rev}})
+     if(v.isError)throw Error()
+     const result=v.structuredContent||JSON.parse(v.content[0].text)
+     tests.set(r.id,result.result)
+     if(result.stats){measured.set(r.id,result.stats);ok++}else measured.delete(r.id)
+   }catch{tests.set(r.id,'体检失败或超时')}
+ }
+ busy=false
+ render('全量体检完成：'+ok+' / '+targets.length+' 项握手成功。')
 }
 async function run(op,r){
  if(busy)return
@@ -463,10 +532,11 @@ async function run(op,r){
  else if(op==='lookup'){ask('import',{...r,title:result.preview.title,target:result.preview.pkg},'导入目录')}
  else if(op==='latest'){if(result.latest===r.current)msg='已是最新版本：'+r.current;else ask('update',{...r,target:result.latest},'更换固定版本')}
  else if(op==='test'){tests.set(r.id,result.result);if(result.stats)measured.set(r.id,result.stats);else measured.delete(r.id);msg=r.title+' · '+result.result}
- else{if(!result.rows)throw Error('未收到配置，请刷新');if(data.rev!==result.rev)measured.clear();data=result;tests.clear()
+ else{if(!result.rows)throw Error('未收到配置，请刷新');if(data.rev!==result.rev)measured.clear();data=result;tests.clear();syncChecks(data)
  if(op==='sync'||op==='channel'){msg=data.channel?'社区目录已同步 · '+data.channel:'已取消订阅';if(op==='channel'){kind=data.channel?'社区投稿':'';$('kind').value=kind;tab='精选市场';cat='全部';$('q').value=''}}
  else if(op==='import'){tab='精选市场';cat='自定义';kind='';$('kind').value='';$('q').value='';msg='已导入。请审查后点击添加。'}
  else if(op==='profile'||op==='favorite'){cat='全部';msg='偏好已保存。'}
+ else if(op==='clean')msg='已清理闲置运行目录。'
  else if(op!=='list')msg='已保存。请完全退出并重新启动 Codex 使配置生效。'}
  }catch(e){
    msg=e.message

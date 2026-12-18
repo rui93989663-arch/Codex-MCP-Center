@@ -34,4 +34,39 @@ class Workbench(unittest.TestCase):
                 c.action(dict(op="undo",rev=result["rev"]))
                 self.assertEqual(cfg.read_bytes(),original)
 
+    def test_orphans_env_and_checks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            cfg=root/"config.toml"
+            cfg.write_bytes(b'[mcp_servers.platformio]\ncommand="python"\nenv_vars=["MISSING_TOKEN","PRESENT_TOKEN"]\n')
+            runtimes=root/"runtimes"
+            active_dir=c.deploy.location("platformio")
+            kept=runtimes/active_dir.name
+            kept.mkdir(parents=True)
+            (kept/"marker.bin").write_bytes(b"1234")
+            orphan=runtimes/"abcdef01234567"
+            orphan.mkdir()
+            (orphan/"junk.bin").write_bytes(b"12345678")
+            ignored=runtimes/"custom-folder"
+            ignored.mkdir()
+            async def fake_check(_):
+                return {"tools":4,"tokens":120,"partial":False,"ms":85}
+            with patch.multiple(c,BASE=root,CFG=cfg,BACK=root/"backups",extras=lambda:{}),patch.object(c.deploy,"ROOT",root),patch.dict("os.environ",{"PRESENT_TOKEN":"secret_value_do_not_leak"},clear=False),patch.object(c.shutil,"which",return_value="python"),patch.object(c,"check",fake_check):
+                snap=c.snapshot()
+                self.assertEqual(snap["orphans"],{"count":1,"bytes":8})
+                row=next(r for r in snap["rows"] if r["id"]=="platformio")
+                self.assertEqual(row["missing_env"],["MISSING_TOKEN"])
+                self.assertNotIn("secret_value_do_not_leak",json.dumps(snap))
+                res=c.action(dict(op="test",key="platformio",rev=snap["rev"]))
+                self.assertIn("85 ms",res["result"])
+                snap2=c.snapshot()
+                self.assertEqual(snap2["checks"]["platformio"]["ms"],85)
+                snap3=c.action(dict(op="clean",rev=snap2["rev"]))
+                self.assertEqual(snap3["orphans"],{"count":0,"bytes":0})
+                self.assertFalse(orphan.exists())
+                self.assertTrue(kept.exists())
+                self.assertTrue(ignored.exists())
+                cfg.write_bytes(b'[mcp_servers.platformio]\ncommand="python3"\n')
+                self.assertNotIn("platformio",c.snapshot()["checks"])
+
 if __name__=="__main__":unittest.main()

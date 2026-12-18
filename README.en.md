@@ -12,9 +12,9 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-**v1.7.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+**v1.8.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
 
-Choose files or paste filenames under 识别工程. Review global changes in 一键切换环境 and restart after confirming. Manual checks start a service and estimate tool declarations at four UTF-8 bytes per token (first page only), not actual context usage.
+Choose files or paste filenames under 识别工程. Review global changes and hardware/COM conflict warnings in 一键切换环境 and restart after confirming. 全量体检 and manual checks start enabled services, record startup latency (ms) and estimate tool declarations at four UTF-8 bytes per token (first page only), cached locally by config fingerprint. Missing `env_vars` names are flagged without reading secret values, and unreferenced `runtimes/` directories can be cleaned from the workbench.
 
 **Engineering Workbench (工程工作台)** groups tools for STM32, EasyEDA, SolidWorks, robotics and software testing. It shows local prerequisites and unfinished deployments. Selecting a view does not toggle servers.
 

@@ -1,0 +1,59 @@
+name: Publish Codex MCP Center v1.8.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-1.8.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publish-1-8-0
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -I test_progress.py
+      - run: python -I test_update.py
+      - run: python -I test_workbench.py
+      - run: node ui-test.cjs
+  release:
+    needs: windows
+    if: github.repository == 'rui93989663-arch/Codex-MCP-Center' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SOURCE: ${{ github.sha }}
+      FILE: Codex-MCP-Center-v1.8.0-Windows.zip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Validate and build from the reviewed source commit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 -I community.py
+          python3 -I -c 'import sys; sys.path.insert(0,"."); import updater; assert updater.VERSION=="1.8.0"'
+          sed '/^# v1\.7\.0 /,$d' RELEASES.md > "$RUNNER_TEMP/notes.md"
+          python3 -I test_update.py
+          python3 -I test_workbench.py
+          node ui-test.cjs
+          python3 -m compileall -q .
+          python3 -I -c 'import json,glob; [json.load(open(f)) for f in glob.glob("*.json")]'
+          git archive --format=zip --prefix=Codex-MCP-Center/ -o "$FILE" "$SOURCE"
+          unzip -tq "$FILE"
+          sha256sum "$FILE" > SHA256SUMS.txt
+      - name: Create stable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.8.0 "$FILE" SHA256SUMS.txt --target "$SOURCE" --title "Codex-MCP-Center v1.8.0" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          gh release view v1.8.0 --json url,isDraft,isPrerelease,assets

@@ -1,4 +1,4 @@
-import asyncio, copy, hashlib, json, os, re, shutil, subprocess, tempfile, tomllib
+import asyncio, copy, hashlib, json, os, re, shutil, subprocess, tempfile, time, tomllib
 import library as lib
 import deploy,community
 from pathlib import Path
@@ -40,6 +40,9 @@ for key, item in CATALOG.items():
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
+
+def fingerprint(v):
+    return digest(json.dumps(v,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode("utf8"))[:16]
 
 def read(raw):
     return tomllib.loads(raw.decode("utf-8-sig"))
@@ -102,6 +105,7 @@ def snapshot():
         pkg=PACK.get(k,item.get("pkg",""))
         managed=local and lib.managed(v,pkg) and not set(v)-{"command","args","enabled"}
         if item.get("community") and installed:continue
+        missing_env=[name for name in v.get("env_vars",[]) if isinstance(name,str) and not os.environ.get(name) and name not in (v.get("env") or {})] if k in servers and isinstance(v.get("env_vars"),list) else []
         rows.append(dict(id=k,title=title,cat=cat,desc=desc,installed=installed,
              plan=deploy.PLANS.get(k),owned=local and deploy.owned(k,v),community=bool(item.get("community")),
              favorite=k in prefs["stars"],managed=managed,current=v["args"][1] if managed else "",
@@ -110,8 +114,15 @@ def snapshot():
              origin="用户配置" if k in servers else "客户端 / 插件" if installed else "精选目录",
              active=v.get("enabled",True) if k in servers else other.get(k,False),
              editable=local, test=local and k in catalog and bool(v.get("command")),
+             missing_env=missing_env,
              package=pkg, transport="HTTP" if "url" in v else "本地" if k in servers else ""))
     rev=digest(raw)
+    saved_checks=prefs.get("checks",{})
+    checks={k:{key:val for key,val in item.items() if key in ("tools","tokens","ms","partial","ts")}
+            for k,item in saved_checks.items()
+            if k in servers and isinstance(item,dict) and item.get("fp")==fingerprint(servers[k])}
+    orphan_list=deploy.orphan_runtimes(set(servers)|set(other),BASE)
+    orphans={"count":len(orphan_list),"bytes":sum(sz for _,sz in orphan_list)}
     running=""
     interrupted=[]
     for key in deploy.PLANS:
@@ -126,7 +137,8 @@ def snapshot():
         except (ValueError,OSError,KeyError,TypeError,AttributeError):
             continue
     return dict(rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],
-                channel=feed.get("source",""),running=running,environment=preflight(),interrupted=interrupted)
+                channel=feed.get("source",""),running=running,environment=preflight(),interrupted=interrupted,
+                checks=checks,orphans=orphans)
 
 def change(raw,k,op,target=None):
     data=read(raw)
@@ -208,6 +220,7 @@ async def check(v):
     env={k:os.environ[k] for k in v.get("env_vars",[]) if k in os.environ}
     env.update(v.get("env",{}))
     params=StdioServerParameters(command=v["command"],args=v.get("args",[]),env=env,cwd=v.get("cwd"))
+    started=time.monotonic()
     with open(os.devnull,"w") as sink:
         async with asyncio.timeout(18), stdio_client(params,errlog=sink) as (r,w):
             async with ClientSession(r,w) as session:
@@ -216,6 +229,7 @@ async def check(v):
                 tools=[t.model_dump(mode="json",by_alias=True,exclude_none=True) for t in page.tools]
                 stats=tool_stats(tools)
                 stats["partial"]=bool(getattr(page,"nextCursor",None) or getattr(page,"next_cursor",None))
+                stats["ms"]=max(1,int((time.monotonic()-started)*1000))
                 return stats
 
 def action(a):
@@ -301,6 +315,9 @@ def action(a):
         out=change(raw,k,"update",target)
         if out!=raw:save(raw,out)
         return snapshot()
+    if op=="clean":
+        deploy.clean_orphans(set(servers)|set(extras()),BASE)
+        return snapshot()
     if op=="test":
         v=read(raw)["mcp_servers"][k]
         if k not in entries or k=="node_repl" or not v.get("enabled",True):
@@ -309,8 +326,12 @@ def action(a):
             return {"result":"找不到启动程序，请检查安装路径和 PATH"}
         try:
             stats=asyncio.run(check(v))
+            checks=dict(p.get("checks",{}))
+            checks[k]={**stats,"fp":fingerprint(v),"ts":int(time.time())}
+            p["checks"]=checks
+            lib.store(BASE,p)
             prefix="首批" if stats["partial"] else ""
-            return {"result":f"握手成功 · {prefix}{stats['tools']} 个工具 · 声明约 {stats['tokens']} tokens","stats":stats}
+            return {"result":f"握手成功 · {prefix}{stats['tools']} 个工具 · 声明约 {stats['tokens']} tokens · {stats['ms']} ms","stats":stats}
         except TimeoutError:
             return {"result":"18 秒握手超时，请检查依赖下载及启动状态"}
         except Exception as exc:

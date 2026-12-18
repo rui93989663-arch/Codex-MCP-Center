@@ -1,3 +1,11 @@
+# v1.8.0 · Windows
+
+新增同类硬件/桥接互斥冲突提醒（探针、串口、嘉立创 EDA 桥接、SolidWorks COM），支持切换预览一键同组消歧。新增「全量体检」与本地配置指纹缓存，记录工具数、粗估 tokens 与启动耗时（ms），并对高开销/高耗时服务发出预警。新增仅按变量名检查 `env_vars` 缺失状态，以及工作台一键清理已卸载服务的孤立运行目录。
+
+Conflict guards for probe/serial/EDA/SolidWorks tools, batch health audit with startup latency and locally cached config-fingerprinted stats, secret-free missing `env_vars` checks, and orphan runtime directory cleanup.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v1.8.0/docs/INSTALL.md)
+
 # v1.7.0 · Windows
 
 工程工作台新增文件名识别、环境切换预览和 MCP 工具声明开销估算。识别只在本地处理所选文件名；混合工程可选择匹配场景。批量切换修改用户级配置，重启生效，可撤销最近一次更改。检测会启动所选服务，不自动扫描设备。
