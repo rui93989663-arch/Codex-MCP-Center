@@ -1,3 +1,13 @@
+# v1.6.0 · Windows
+
+新增「工程工作台」：按 STM32 调试、嘉立创 EDA、SolidWorks、机器人联调、编程与测试分组。显示本机安装工具预检结果和未完成的部署。切换场景不会更改服务配置或连接设备。预检不验证硬件、许可证、网络或版本兼容性。
+
+已安装 v1.5.x：选择「版本更新 → 安装最新稳定版」，完全退出并重启 Codex。打开「更多 → MCP 管理中心 v1.6.0 → 工程工作台」。
+
+Engineering Workbench adds five task-oriented views, local prerequisite checks and links to unfinished deployments. Switching views does not enable services. Restart Codex after upgrading.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v1.6.0/docs/INSTALL.md)
+
 # v1.5.1 · Windows
 
 Python 和 GitHub 源码部署新增实时进度条，每秒刷新步骤和用时。pip 或 Git 提供进度时显示当前文件或操作的百分比，不代表整个任务。重新打开页面可继续查看仍在运行的任务。远程 HTTPS 注册和 npm 启动时下载不经过此进度条。

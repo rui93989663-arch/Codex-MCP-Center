@@ -81,5 +81,22 @@ setImmediate(async()=>{
  assert(els.detail.textContent.includes(plans.jlcmcp[1]))
  els.community.onclick()
  assert.equal(els.body.children[0].textContent,'社区目录与投稿')
+ state.environment={'Python':true,venv:true,ensurepip:true,Git:false,'Node.js':true,npm:true}
+ state.interrupted=['fetch']
+ const before=calls.length
+ els.tabs.children.at(-1).onclick()
+ assert.equal(els.bench.hidden,false)
+ assert.equal(els.q.value,'')
+ for(let i=0;i<5;i++){
+   els.bench.children[2].children[i].onclick()
+   assert(cards().some(c=>c.children.length>1))
+ }
+ els.bench.children[2].children[1].onclick()
+ assert(cards().some(c=>c.children.some(x=>x.textContent==='未找到：Git')))
+ els.bench.children.at(-1).children[1].onclick()
+ assert(els.body.children.some(c=>c.textContent==='安装前预检'))
+ assert.equal(before,calls.length)
+ els.tabs.children[0].onclick()
+ assert(els.bench.hidden)
  console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual and npm actions OK')
 })

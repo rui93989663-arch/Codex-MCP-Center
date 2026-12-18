@@ -63,6 +63,14 @@ def extras():
                             stdin=subprocess.DEVNULL, timeout=12, check=True, creationflags=0x08000000)
     return {x["name"]:x["enabled"] for x in json.loads(result.stdout)}
 
+def preflight():
+    # Inspect the same command names as deploy.install; never run a candidate.
+    from importlib.util import find_spec
+    return {"Python": True, "venv":find_spec("venv") is not None,
+            "ensurepip":find_spec("ensurepip") is not None,
+            **{label:bool(shutil.which(name)) for label,name in
+               [("Git","git.exe"),("Node.js","node.exe"),("npm","npm.cmd"),("npx","npx.cmd")]}}
+
 def snapshot():
     prefs=lib.prefs(BASE)
     catalog={**CATALOG,**prefs["imports"]}
@@ -105,14 +113,20 @@ def snapshot():
              package=pkg, transport="HTTP" if "url" in v else "本地" if k in servers else ""))
     rev=digest(raw)
     running=""
+    interrupted=[]
     for key in deploy.PLANS:
         try:
-            if deploy.status(key).get("pending"):
-                running=key
-                break
+            if not (deploy.location(key)/"status.json").is_file():continue
+            state=deploy.status(key)
+            if state.get("pending"):
+                running=running or key
+            elif key not in servers and key not in other and not state.get("success") and any(
+                    word in state.get("status","") for word in ("失败","中断")):
+                interrupted.append(key)
         except (ValueError,OSError,KeyError,TypeError,AttributeError):
             continue
-    return dict(rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],channel=feed.get("source",""),running=running)
+    return dict(rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],
+                channel=feed.get("source",""),running=running,environment=preflight(),interrupted=interrupted)
 
 def change(raw,k,op,target=None):
     data=read(raw)

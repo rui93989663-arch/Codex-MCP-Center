@@ -3,7 +3,7 @@ import hashlib, io, json, os, re, tempfile, time, urllib.request, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.5.1"
+VERSION = "1.6.0"
 CODE = Path(__file__).resolve().parent
 ROOT = CODE.parent.parent if CODE.parent.name == "versions" else CODE
 FILES = "server.py center.py updater.py library.py deploy.py community.py recipes.json market.json catalog.json index.html".split()

@@ -23,6 +23,14 @@ i em{position:absolute;right:-4px;bottom:-5px;font:700 9px/14px system-ui;border
 #installBox footer{gap:6px}#installBox progress{display:block;width:100%;height:9px;accent-color:var(--accent);margin:9px 0}
 #installBox[data-state="failed"]{border-color:#df775a}#installBox[data-state="done"] progress{accent-color:#28b589}
 #installBox small{font-variant-numeric:tabular-nums}
+#bench{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
+#bench h2{font-size:18px;margin:0}#bench p{margin:6px 0 14px}
+#bench .checks{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+#bench button{font-size:13px}.hint{color:var(--accent);font-size:13px;margin-bottom:10px}
+.caution{color:var(--fg);border-left:3px solid #d59836;padding-left:9px;margin-bottom:10px}
+#tabs .workbench{border-color:var(--accent);color:var(--accent)}
+#tabs .workbench::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 8px 2px 0}
+#tabs .workbench.sel{background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
 </style>
 <main><header><div><h1>MCP 管理中心 <small style="color:var(--accent)">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
 <nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">＋ GitHub</button><input type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID" aria-label="搜索 MCP"></nav>
@@ -33,6 +41,7 @@ i em{position:absolute;right:-4px;bottom:-5px;font:700 9px/14px system-ui;border
 <progress id="installBar" aria-label="已完成安装步骤"></progress>
 <footer><span id="installPhase" role="status"></span><small id="installDetail"></small><button id="dismiss">收起</button></footer>
 </section>
+<section id="bench" hidden aria-label="工程工作台"></section>
 <div id="grid"></div></main>
 <dialog id="modal"><b id="heading"></b><p id="detail"></p><footer><button id="cancel">取消</button><button class="primary" id="yes">确认</button></footer></dialog>
 <dialog id="info" aria-label="服务详情"><div id="body"></div></dialog>
@@ -76,12 +85,73 @@ function preview(r){
  const base=mode==='py'?'Python 独立环境 · '+source:'https://github.com/'+r.repo+'\n固定提交 '+source+'\n需 Git 和 '+(mode==='gitjs'?'Node.js / npm':'Python')
  return base+'\n入口：'+args.join(' ')+'\n下载、构建及启动可能执行第三方代码，独立目录不是安全沙箱。安装期间请勿退出 Codex。该操作不含硬件或 CAD 授权。'
 }
+const workflows={
+ 'STM32 调试':['先核对芯片与探针，再选编译、调试或串口工具。串口和探针同一时间只交给一个服务。',{
+   '配置与构建':'stm32cubemx platformio shieldyguy-stm32-mcp',
+   '探针调试':'embedded-debugger probe-debug zeraissh-stm32-gdb-mcp labwired',
+   '串口观察':'serial-mcp es617-serial-mcp-server adancurusul-serial-mcp-server'}],
+ '嘉立创 EDA':['先确认编辑器版本和扩展，再选择一个桥接服务。建议先用副本检查原理图。',{
+   '编辑器与桥接':'easyeda-pro jlcmcp oaslananka-easyeda-mcp-pro hs150521-jlceda-mcp-community',
+   '辅助设计':'easyeda-agent easyeda-copilot linxi27667-agent-eda-flow easyeda-extension-dev-mcp-tools'}],
+ 'SolidWorks':['确认本机 SW 年份和 COM 授权。同类服务是备选项，避免同时占用同一应用实例。',{
+   '建模与装配':'solidworks sw-automation sw-ts sw-python hjbaard-solidworks-mcp andrewbartels1-solidworksmcp-python mwdandoms-swforge'}],
+ '机器人联调':['先确认 rosbridge 地址、串口占用和控制权限。此处不连接设备，也不会发送运动指令。',{
+   '通信':'robotmcp-ros-mcp-server monteslu-robot-mcp serial-mcp es617-serial-mcp-server',
+   '固件与分析':'platformio hardware-mcp-arduino-mcp-server matlab-matlab-mcp-server'}],
+ '编程与测试':['先确定代码和文档能否发送到外部服务，再选择检索、版本管理或浏览器工具。',{
+   '理解代码':'serena context7 jgravelle-jcodemunch-mcp isaacphi-mcp-language-server',
+   '版本管理':'git-local github','页面检查':'playwright chrome-devtools'}]
+}
+let scene='STM32 调试'
+function dependencies(r){
+ if(r.installed)return []
+ const py=['Python','venv','ensurepip']
+ return r.package?['Node.js','npx']:({py,gitpy:['Git',...py],gitjs:['Git','Node.js','npm']})[r.plan?.[0]]||[]
+}
+function checks(r){
+ const need=dependencies(r)
+ if(!need.length||!data.environment)return ''
+ const missing=need.filter(k=>!data.environment[k])
+ return missing.length?'未找到：'+missing.join('、'):'已找到：'+need.join(' · ')
+}
+function drawBench(rows){
+ const box=$('bench')
+ box.hidden=tab!=='工程工作台'
+ box.replaceChildren()
+ if(box.hidden)return {}
+ const [tip,steps]=workflows[scene],labels=new Map()
+ for(const [task,ids] of Object.entries(steps))for(const id of ids.split(' '))labels.set(id,task)
+ const options=rows.filter(r=>labels.has(r.id)&&!r.community)
+ const enabled=options.filter(r=>r.installed&&r.active).length
+ const head=put(box,'footer','')
+ put(head,'h2',scene)
+ put(head,'small',options.length+' 个候选 · '+enabled+' 个已启用 · 仅浏览，不切换配置')
+ put(box,'p',tip)
+ const bar=put(box,'div','','row')
+ for(const key of Object.keys(workflows))btn(bar,key,()=>{scene=key;resetFilters();render()},scene===key?'sel':'')
+ const env=put(box,'div','','row checks')
+ put(env,'strong','本机预检')
+ for(const [k,ok] of Object.entries(data.environment||{}))put(env,'small',(ok?'✓ ':'未找到 ')+k,ok?'ok':'')
+ put(box,'p','只检查安装工具是否存在，不验证版本、网络、设备、许可证或服务连接。安装新工具后请重启 Codex。')
+ const retry=rows.filter(r=>!r.installed&&data.interrupted?.includes(r.id))
+ if(retry.length){
+   const line=put(box,'div','','row')
+   put(line,'strong','上次未完成 · 全部场景')
+   for(const r of retry)btn(line,r.title+' · 查看',()=>details(r))
+ }
+ return {options,labels}
+}
+function resetFilters(){cat='全部';kind='';$('kind').value='';$('q').value=''}
 function details(r){
  const panel=$('info'), box=$('body')
  box.replaceChildren()
  const head=put(box,'div','','row')
  symbol(head,r);put(head,'b',r.title)
  put(box,'p',r.desc)
+ if(checks(r)){
+   put(box,'h3','安装前预检')
+   put(box,'p',checks(r)+'。仅检查本机工具，不代表服务可用。')
+ }
  put(box,'small',[r.cat,r.origin,r.transport,r.installed?(r.active?'已启用':'已停用'):typeOf(r)].filter(Boolean).join('  ·  '))
  put(box,'h3','使用与前置条件')
  put(box,'p',r.guide||'该服务由已有配置提供。请在原配置或插件中检查启动条件与授权。')
@@ -214,7 +284,13 @@ function render(msg=''){
  const market=rows.filter(r=>r.market||r.package).sort((a,b)=>(sortMode==='方向优先'?(rank(a)-rank(b)):0)||(b.stars||0)-(a.stars||0))
  $('count').textContent='精选市场 · '+market.filter(r=>r.plan||r.package).length+' 项支持一键添加'
  const groups={'已安装':installed,'精选市场':market,'全部服务':rows,'我的收藏':rows.filter(r=>r.favorite)}
- for(const [k,v] of Object.entries(groups))btn($('tabs'),k+'  '+v.length,()=>{tab=k;cat='全部';render()},tab===k?'sel':'')
+ const bench=drawBench(rows)
+ for(const [k,v] of Object.entries(groups))btn($('tabs'),k+'  '+v.length,()=>{if(tab==='工程工作台')resetFilters();tab=k;cat='全部';render()},tab===k?'sel':'')
+ btn($('tabs'),'工程工作台',()=>{tab='工程工作台';resetFilters();render()},tab==='工程工作台'?'workbench sel':'workbench')
+ if(bench.options){
+   groups[tab]=bench.options.sort((a,b)=>Number(b.installed)-Number(a.installed)||(b.stars||0)-(a.stars||0))
+   if(!msg&&!data.warn)$('note').textContent='同一任务可选一个服务。查看详情不会安装或启动它。'
+ }
  for(const c of new Set(['全部',...groups[tab].map(x=>x.cat)]))btn($('cats'),c,()=>{cat=c;render()},c===cat?'sel':'')
  if(tab==='精选市场'){
  const sort=put($('cats'),'select','');sort.title='排序方式'
@@ -234,6 +310,10 @@ function render(msg=''){
  const fav=btn(row,r.favorite?'★':'☆',()=>run('favorite',r),r.favorite?'fav saved':'fav')
  fav.title=r.favorite?'取消收藏':'收藏';fav.disabled=busy||!ready
  put(card,'p',r.desc);put(card,'output',tests.get(r.id)||'')
+ if(bench.labels)put(card,'div',bench.labels.get(r.id),'hint')
+ const pre=checks(r)
+ if(pre.startsWith('未找到'))put(card,'small',pre,'caution')
+ else if(bench.labels&&pre)put(card,'small',pre,'hint')
  if(r.repo){const meta=put(card,'div','','row meta');put(meta,'small',stars(r),'star');put(meta,'small',r.repo.split('/')[0])}
  const foot=put(card,'footer','');put(foot,'small',r.cat+' · '+r.origin)
  const actions=put(foot,'div','','row')

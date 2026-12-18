@@ -12,7 +12,9 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-**v1.5.1** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+**v1.6.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+
+**Engineering Workbench (工程工作台)** groups tools for STM32, EasyEDA, SolidWorks, robotics and software testing. It shows local prerequisites and unfinished deployments. Selecting a view does not toggle servers.
 
 Python and GitHub source installs show steps and elapsed time every second. Percentages refer to the current file or Git operation, not the whole installation.
 
