@@ -3,10 +3,10 @@ import hashlib, io, json, os, re, tempfile, time, urllib.request, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 CODE = Path(__file__).resolve().parent
 ROOT = CODE.parent.parent if CODE.parent.name == "versions" else CODE
-FILES = "server.py center.py updater.py library.py deploy.py community.py recipes.json market.json catalog.json index.html".split()
+FILES = "server.py center.py updater.py library.py deploy.py community.py handshake.py scenes.json recipes.json market.json catalog.json index.html".split()
 URL = "https://github.com/rui93989663-arch/Codex-MCP-Center/releases/"
 PREFIX = "Codex-MCP-Center/"
 
@@ -14,6 +14,24 @@ def number(v):
     if not re.fullmatch(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", v):
         raise ValueError("Invalid stable version")
     return tuple(map(int, v.split(".")))
+
+def release_notes(text, version):
+    number(version)
+    headings = re.finditer(r"(?m)^# v([^\s]+)(?:[ \t]+[^\n]*)?$", text)
+    first = next(headings, None)
+    if not first or first.start()!=0 or first[1]!=version:
+        raise ValueError("Invalid first release heading")
+    following = next(headings, None)
+    return text[:following.start() if following else None].rstrip()
+
+def lock_file(f, wait=False):
+    f.seek(0)
+    if os.name=="nt":
+        import msvcrt
+        msvcrt.locking(f.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
 
 def save(path, data):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
@@ -86,9 +104,8 @@ def control(command, root=ROOT):
     if not path.exists():
         return {"message":"请用发行包 install.py 安装后再更新。"}
     # Serialize the short settings writes and downloads across Codex processes.
-    import msvcrt
     with (root / "update.lock").open("a+b") as lock:
-        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        lock_file(lock)
         s = json.loads(path.read_text("utf8"))
         if command == "disable":
             s.update(auto=False)

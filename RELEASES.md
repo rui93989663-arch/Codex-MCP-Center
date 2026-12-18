@@ -1,3 +1,15 @@
+# v1.9.0 · Windows
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v1.9.0) 获取 `Codex-MCP-Center-v1.9.0-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+新增内置 stdio 握手、工具声明预算与切换预览、配置变更时间线和本地体检报告。场景与互斥组由 `scenes.json` 统一维护，冲突只提醒。撤销仍限最近一次更改。
+
+Built-in stdio discovery, measured tool budgets, switch previews, a local change timeline and Markdown health reports. Shared scene metadata powers advisory conflict warnings.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v1.9.0/docs/INSTALL.md)
+
 # v1.8.0 · Windows
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

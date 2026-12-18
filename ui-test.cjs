@@ -5,15 +5,16 @@ const els={}
 function el(){return {value:'',children:[],style:{},dataset:{},removeAttribute(k){delete this[k]},scrollIntoView(){},append(x){this.children.push(x)},get childElementCount(){return this.children.length},replaceChildren(){this.children=[]},showModal(){},close(){}}}
 const state={rows:[{title:'PlatformIO',id:'platformio',installed:true,editable:true,test:true,active:true,desc:'编译',cat:'嵌入式'},{title:'Memory',id:'memory',package:'example',cat:'开发工具'}],rev:'demo'}
 let receive,called
-const calls=[]
+const calls=[],reports=[]
 const parent={postMessage(m){
  if(!m.id)return
  called=m.params.name
  calls.push(called)
- const result=called==='center_upgrade'?{message:'尚未检查',auto:false}:called==='center_test'?{result:'ok'}:state
+ if(called==='center_report')reports.push(m.params.arguments)
+ const result=called==='center_report'?{markdown:'体检明细',path:m.params.arguments.save?'reports/audit-demo.md':''}:called==='center_upgrade'?{message:'尚未检查',auto:false}:called==='center_test'?{result:'ok'}:state
  queueMicrotask(()=>receive({source:parent,data:{jsonrpc:'2.0',id:m.id,result:{structuredContent:result}}}))
 }}
-const ctx={parent,__STATE__:state,setTimeout,clearTimeout,addEventListener:(n,f)=>receive=f,document:{getElementById:k=>els[k]??=el(),createElement:el}}
+const ctx={parent,__SCENES__:require("./scenes.json"),__STATE__:state,setTimeout,clearTimeout,addEventListener:(n,f)=>receive=f,document:{getElementById:k=>els[k]??=el(),createElement:el}}
 vm.runInNewContext(code,ctx)
 setImmediate(async()=>{
  assert.deepEqual(calls.slice(-2),['center_list','center_upgrade'])
@@ -129,5 +130,26 @@ setImmediate(async()=>{
  assert(!resolveBtn.disabled)
  resolveBtn.onclick()
  assert(resolveBtn.disabled)
+ state.budget={tokens:150,tools:3,measured:1,unmeasured:0}
+ state.history=[{ts:123,source:'external',op:'external',keys:['platformio'],changes:[]}]
+ state.trend=[100,150].map(tokens=>({...state.budget,tokens,ts:123}))
+ ctx.syncChecks(state);ctx.render()
+ assert(els.summary.textContent.includes('工具声明约 150 tokens（1 项已测，0 项未测）'))
+ ctx.switchScene(new Map([['embedded-debugger','探针调试']]))
+ assert(els.body.children.some(x=>x.textContent.includes('当前约 150 tokens（1 项已测，0 项未测） → 切换后约 0 tokens')))
+ const tools=els.bench.children[3]
+ assert(tools.children.some(x=>x.textContent.includes('增加 50%')))
+ tools.children[0].children.find(x=>x.textContent==='变更与报告').onclick()
+ const body=els.body.children
+ for(const label of ['external · external · platformio','100 tokens','增加 50%'])assert(body.some(x=>x.textContent.includes(label)))
+ const bar=body.at(-3)
+ await bar.children[0].onclick()
+ assert.equal(body.at(-1).textContent,'体检明细')
+ await bar.children[1].onclick()
+ assert(body.at(-2).textContent.includes('reports/audit-demo.md'))
+ assert.deepEqual(reports,[{},{save:'1'}])
+ state.trend=[100,149].map(tokens=>({tokens}))
+ ctx.reports()
+ assert(!els.body.children.some(x=>x.textContent.includes('增加')))
  console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual and npm actions OK')
 })

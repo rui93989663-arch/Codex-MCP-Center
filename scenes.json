@@ -1,0 +1,119 @@
+{
+  "workflows": {
+    "STM32 调试": {
+      "tip": "先核对芯片与探针，再选编译、调试或串口工具。串口和探针同一时间只交给一个服务。",
+      "steps": {
+        "配置与构建": [
+          "stm32cubemx",
+          "platformio",
+          "shieldyguy-stm32-mcp"
+        ],
+        "探针调试": [
+          "embedded-debugger",
+          "probe-debug",
+          "zeraissh-stm32-gdb-mcp",
+          "labwired"
+        ],
+        "串口观察": [
+          "serial-mcp",
+          "es617-serial-mcp-server",
+          "adancurusul-serial-mcp-server"
+        ]
+      }
+    },
+    "嘉立创 EDA": {
+      "tip": "先确认编辑器版本和扩展，再选择一个桥接服务。建议先用副本检查原理图。",
+      "steps": {
+        "编辑器与桥接": [
+          "easyeda-pro",
+          "jlcmcp",
+          "oaslananka-easyeda-mcp-pro",
+          "hs150521-jlceda-mcp-community"
+        ],
+        "辅助设计": [
+          "easyeda-agent",
+          "easyeda-copilot",
+          "linxi27667-agent-eda-flow",
+          "easyeda-extension-dev-mcp-tools"
+        ]
+      }
+    },
+    "SolidWorks": {
+      "tip": "确认本机 SW 年份和 COM 授权。同类服务是备选项，避免同时占用同一应用实例。",
+      "steps": {
+        "建模与装配": [
+          "solidworks",
+          "sw-automation",
+          "sw-ts",
+          "sw-python",
+          "hjbaard-solidworks-mcp",
+          "andrewbartels1-solidworksmcp-python",
+          "mwdandoms-swforge"
+        ]
+      }
+    },
+    "机器人联调": {
+      "tip": "先确认 rosbridge 地址、串口占用和控制权限。此处不连接设备，也不会发送运动指令。",
+      "steps": {
+        "通信": [
+          "robotmcp-ros-mcp-server",
+          "monteslu-robot-mcp",
+          "serial-mcp",
+          "es617-serial-mcp-server"
+        ],
+        "固件与分析": [
+          "platformio",
+          "hardware-mcp-arduino-mcp-server",
+          "matlab-matlab-mcp-server"
+        ]
+      }
+    },
+    "编程与测试": {
+      "tip": "先确定代码和文档能否发送到外部服务，再选择检索、版本管理或浏览器工具。",
+      "steps": {
+        "理解代码": [
+          "serena",
+          "context7",
+          "jgravelle-jcodemunch-mcp",
+          "isaacphi-mcp-language-server"
+        ],
+        "版本管理": [
+          "git-local",
+          "github"
+        ],
+        "页面检查": [
+          "playwright",
+          "chrome-devtools"
+        ]
+      }
+    }
+  },
+  "conflicts": {
+    "探针调试": [
+      "embedded-debugger",
+      "probe-debug",
+      "zeraissh-stm32-gdb-mcp",
+      "labwired"
+    ],
+    "串口工具": [
+      "serial-mcp",
+      "es617-serial-mcp-server",
+      "adancurusul-serial-mcp-server"
+    ],
+    "嘉立创 EDA 桥接": [
+      "easyeda-pro",
+      "jlcmcp",
+      "oaslananka-easyeda-mcp-pro",
+      "hs150521-jlceda-mcp-community"
+    ],
+    "SolidWorks COM 实例": [
+      "solidworks",
+      "sw-automation",
+      "sw-ts",
+      "sw-python",
+      "hjbaard-solidworks-mcp",
+      "andrewbartels1-solidworksmcp-python",
+      "mwdandoms-swforge"
+    ]
+  }
+}

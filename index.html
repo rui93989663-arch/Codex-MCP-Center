@@ -90,29 +90,10 @@ function preview(r){
  const base=mode==='py'?'Python 独立环境 · '+source:'https://github.com/'+r.repo+'\n固定提交 '+source+'\n需 Git 和 '+(mode==='gitjs'?'Node.js / npm':'Python')
  return base+'\n入口：'+args.join(' ')+'\n下载、构建及启动可能执行第三方代码，独立目录不是安全沙箱。安装期间请勿退出 Codex。该操作不含硬件或 CAD 授权。'
 }
-const workflows={
- 'STM32 调试':['先核对芯片与探针，再选编译、调试或串口工具。串口和探针同一时间只交给一个服务。',{
-   '配置与构建':'stm32cubemx platformio shieldyguy-stm32-mcp',
-   '探针调试':'embedded-debugger probe-debug zeraissh-stm32-gdb-mcp labwired',
-   '串口观察':'serial-mcp es617-serial-mcp-server adancurusul-serial-mcp-server'}],
- '嘉立创 EDA':['先确认编辑器版本和扩展，再选择一个桥接服务。建议先用副本检查原理图。',{
-   '编辑器与桥接':'easyeda-pro jlcmcp oaslananka-easyeda-mcp-pro hs150521-jlceda-mcp-community',
-   '辅助设计':'easyeda-agent easyeda-copilot linxi27667-agent-eda-flow easyeda-extension-dev-mcp-tools'}],
- 'SolidWorks':['确认本机 SW 年份和 COM 授权。同类服务是备选项，避免同时占用同一应用实例。',{
-   '建模与装配':'solidworks sw-automation sw-ts sw-python hjbaard-solidworks-mcp andrewbartels1-solidworksmcp-python mwdandoms-swforge'}],
- '机器人联调':['先确认 rosbridge 地址、串口占用和控制权限。此处不连接设备，也不会发送运动指令。',{
-   '通信':'robotmcp-ros-mcp-server monteslu-robot-mcp serial-mcp es617-serial-mcp-server',
-   '固件与分析':'platformio hardware-mcp-arduino-mcp-server matlab-matlab-mcp-server'}],
- '编程与测试':['先确定代码和文档能否发送到外部服务，再选择检索、版本管理或浏览器工具。',{
-   '理解代码':'serena context7 jgravelle-jcodemunch-mcp isaacphi-mcp-language-server',
-   '版本管理':'git-local github','页面检查':'playwright chrome-devtools'}]
-}
-const CONFLICTS=[
- ['探针调试',new Set(['embedded-debugger','probe-debug','zeraissh-stm32-gdb-mcp','labwired'])],
- ['串口工具',new Set(['serial-mcp','es617-serial-mcp-server','adancurusul-serial-mcp-server'])],
- ['嘉立创 EDA 桥接',new Set(['easyeda-pro','jlcmcp','oaslananka-easyeda-mcp-pro','hs150521-jlceda-mcp-community'])],
- ['SolidWorks COM 实例',new Set(['solidworks','sw-automation','sw-ts','sw-python','hjbaard-solidworks-mcp','andrewbartels1-solidworksmcp-python','mwdandoms-swforge'])]
-]
+const scenes=__SCENES__
+const workflows=Object.fromEntries(Object.entries(scenes.workflows).map(([name,{tip,steps}])=>
+ [name,[tip,Object.fromEntries(Object.entries(steps).map(([label,ids])=>[label,ids.join(' ')]))]]))
+const CONFLICTS=Object.entries(scenes.conflicts).map(([name,ids])=>[name,new Set(ids)])
 function conflictFor(ids){
  const set=new Set(ids)
  return CONFLICTS.map(([name,group])=>[name,[...group].filter(id=>set.has(id))]).filter(([,hits])=>hits.length>1)
@@ -168,6 +149,53 @@ function footprint(rows){
  const sum=k=>samples.reduce((n,s)=>n+s[k],0)
  return samples.length?sum('tools')+' 个工具 · 声明约 '+sum('tokens')+' tokens'+(samples.some(s=>s.partial)?'（含分页首批）':'')+' · 未测 '+(rows.length-samples.length)+' 项':'未测 '+rows.length+' 项'
 }
+function projectedBudget(flags={}){
+ const rows=data.rows.filter(r=>r.installed&&r.editable&&r.test&&(flags[r.id]??r.active))
+ const samples=rows.map(r=>measured.get(r.id)).filter(Boolean)
+ return {tokens:samples.reduce((n,s)=>n+s.tokens,0),measured:samples.length,unmeasured:rows.length-samples.length}
+}
+function budgetText(b=data.budget||projectedBudget()){
+ return '约 '+b.tokens+' tokens（'+b.measured+' 项已测，'+b.unmeasured+' 项未测）'
+}
+function trendAlert(box){
+ const trend=data.trend||[],prev=trend.at(-2)?.tokens,last=trend.at(-1)?.tokens
+ if(prev>0&&last>=prev*1.5)put(box,'p','最近一次体检总声明 tokens 较上次增加 '+Math.round((last/prev-1)*100)+'%，请检查新增或升级的服务。','caution')
+}
+function reports(){
+ const panel=$('info'),box=$('body')
+ box.replaceChildren()
+ const date=e=>new Date(e.ts*1000).toLocaleString()
+ put(box,'b','变更与报告')
+ put(box,'h3','最近变更')
+ for(const e of data.history||[]){
+   const detail=e.changes.map(d=>d.id+' '+d.field+' '+d.from+' → '+d.to).join('、')
+   put(box,'p',date(e)+' · '+e.source+' · '+e.op+' · '+(detail||e.keys.join('、')||'配置摘要变化'))
+ }
+ put(box,'h3','体检趋势')
+ trendAlert(box)
+ for(const e of data.trend||[])put(box,'p',date(e)+' · '+e.tools+' 个工具 · '+budgetText(e))
+ const bar=put(box,'div','','row'),path=put(box,'p',''),output=put(box,'pre','')
+ output.style.whiteSpace='pre-wrap'
+ async function generate(args){
+   preview.disabled=save.disabled=true
+   try{
+     const v=await rpc('tools/call',{name:'center_report',arguments:args})
+     if(v.isError)throw Error()
+     const report=v.structuredContent||JSON.parse(v.content[0].text)
+     output.textContent=report.markdown
+     path.textContent=report.path?'已保存到 '+report.path:''
+   }catch{path.textContent='生成报告失败，请检查安装目录权限。'}
+   finally{preview.disabled=save.disabled=false}
+ }
+ const preview=btn(bar,'生成体检报告',()=>generate({})),save=btn(bar,'保存报告',()=>generate({save:'1'}))
+ btn(bar,'关闭',()=>panel.close())
+ panel.showModal();panel.scrollTop=0
+}
+function recordStats(r,result){
+ if(result.stats)measured.set(r.id,result.stats)
+ if(result.budget)data.budget=result.budget
+ if(result.trend)data.trend=result.trend
+}
 function switchScene(labels){
  const rows=data.rows.filter(r=>r.installed&&r.editable&&known.has(r.id))
  const panel=$('info'),box=$('body')
@@ -214,7 +242,7 @@ function switchScene(labels){
    apply.disabled=!changed.length||!selected
    const titleOf=id=>rows.find(x=>x.id===id)?.title||id
    const clashText=clashes.length?'\n⚠ 互斥冲突：'+clashes.map(([g,ids])=>g+'（'+ids.map(titleOf).join('、')+'）').join('；'):''
-   review.textContent=(!selected?'请先选择本场景的可管理服务。':changed.map(([r,f])=>(f.checked?'启用 ':'停用 ')+r.id).join('\n')||'无需更改。')+(off.length?'\n拟停用项：'+footprint(off):'')+clashText
+   review.textContent=(!selected?'请先选择本场景的可管理服务。':changed.map(([r,f])=>(f.checked?'启用 ':'停用 ')+r.id).join('\n')||'无需更改。')+(off.length?'\n拟停用项：'+footprint(off):'')+clashText+'\n当前'+budgetText()+' → 切换后'+budgetText(projectedBudget(changes))+'\n粗估，非实际对话用量；分页只计首批。'
  }
  update();panel.showModal();panel.scrollTop=0
 }
@@ -255,7 +283,9 @@ function drawBench(rows){
  const spare=active.filter(r=>r.editable&&known.has(r.id)&&!labels.has(r.id))
  const stats=put(tools,'footer','')
  put(stats,'strong','上下文优化 · '+active.length+' 项启用')
- put(stats,'span',footprint(active))
+ put(stats,'span','工具声明'+budgetText()+' · 粗估，非实际对话用量；分页只计首批。')
+ btn(line,'变更与报告',reports).disabled=!ready||busy
+ trendAlert(tools)
  const heavy=active.map(r=>[r,measured.get(r.id)]).filter(([,s])=>s&&(s.tools>=30||s.tokens>=4000||s.ms>=3000))
  if(heavy.length)put(tools,'small','开销/耗时预警：'+heavy.map(([r,s])=>r.title+'（'+s.tools+' 工具 / '+s.tokens+' tokens'+(s.ms?' / '+s.ms+' ms':'')+'）').join('、'),'caution')
  const clashes=conflictFor(active.map(r=>r.id))
@@ -415,7 +445,7 @@ $('repo').onclick=()=>libraryPanel('lookup')
 $('profiles').onclick=()=>libraryPanel('profile')
 function render(msg=''){
  const rows=data.rows,installed=rows.filter(r=>r.installed)
- $('summary').textContent='已安装 '+installed.length+'   ·   已启用 '+installed.filter(r=>r.active).length+'   ·   用户配置 '+installed.filter(r=>r.origin==='用户配置').length+'   ·   客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)
+ $('summary').textContent='已安装 '+installed.length+'   ·   已启用 '+installed.filter(r=>r.active).length+'   ·   用户配置 '+installed.filter(r=>r.origin==='用户配置').length+'   ·   客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)+' · 工具声明'+budgetText()
  $('undo').disabled=!data.undo||busy||!ready;$('reload').disabled=busy||!ready
  $('note').textContent=msg||data.warn||(!ready?'正在连接 Codex…':tab==='精选市场'?'★ GitHub 仓库星数 · 2026-12-17 快照。手动配置项目请查看详情。':'启用状态来自配置，不代表连接成功。插件与客户端服务仅供查看。')
  for(const id of ['tabs','cats','grid'])$(id).replaceChildren()
@@ -497,7 +527,7 @@ async function auditAll(){
      if(v.isError)throw Error()
      const result=v.structuredContent||JSON.parse(v.content[0].text)
      tests.set(r.id,result.result)
-     if(result.stats){measured.set(r.id,result.stats);ok++}else measured.delete(r.id)
+     recordStats(r,result);if(result.stats)ok++
    }catch{tests.set(r.id,'体检失败或超时')}
  }
  busy=false
@@ -527,11 +557,11 @@ async function run(op,r){
    }
    job=null
    const fresh=await rpc('tools/call',{name:'center_list',arguments:{}})
-   if(fresh.structuredContent?.rows)data=fresh.structuredContent
+   if(fresh.structuredContent?.rows){data=fresh.structuredContent;measured.clear();syncChecks(data)}
  }
  else if(op==='lookup'){ask('import',{...r,title:result.preview.title,target:result.preview.pkg},'导入目录')}
  else if(op==='latest'){if(result.latest===r.current)msg='已是最新版本：'+r.current;else ask('update',{...r,target:result.latest},'更换固定版本')}
- else if(op==='test'){tests.set(r.id,result.result);if(result.stats)measured.set(r.id,result.stats);else measured.delete(r.id);msg=r.title+' · '+result.result}
+ else if(op==='test'){tests.set(r.id,result.result);recordStats(r,result);msg=r.title+' · '+result.result}
  else{if(!result.rows)throw Error('未收到配置，请刷新');if(data.rev!==result.rev)measured.clear();data=result;tests.clear();syncChecks(data)
  if(op==='sync'||op==='channel'){msg=data.channel?'社区目录已同步 · '+data.channel:'已取消订阅';if(op==='channel'){kind=data.channel?'社区投稿':'';$('kind').value=kind;tab='精选市场';cat='全部';$('q').value=''}}
  else if(op==='import'){tab='精选市场';cat='自定义';kind='';$('kind').value='';$('q').value='';msg='已导入。请审查后点击添加。'}

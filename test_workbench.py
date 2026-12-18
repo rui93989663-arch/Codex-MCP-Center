@@ -12,7 +12,6 @@ class Workbench(unittest.TestCase):
         self.assertGreater(result["tokens"],0)
         self.assertNotIn("工具",str(result))
 
-    @unittest.skipUnless(sys.platform=="win32","Windows configuration lock")
     def test_switch(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)

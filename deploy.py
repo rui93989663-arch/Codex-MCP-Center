@@ -2,7 +2,7 @@
 import hashlib,json,os,re,shutil,subprocess,sys,threading,time,venv
 from pathlib import Path
 
-from updater import ROOT, CODE
+from updater import ROOT, CODE, lock_file
 PLANS=json.loads((CODE/"recipes.json").read_text("utf8"))
 STATE_LOCK=threading.Lock()
 
@@ -50,7 +50,7 @@ def activity(line):
 
 def monitored(args,cwd,env,notify,timeout=360):
     with subprocess.Popen(args,cwd=cwd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT,creationflags=0x08000000,text=True,
+                          stderr=subprocess.STDOUT,creationflags=0x08000000 if os.name=="nt" else 0,text=True,
                           encoding="utf8",errors="replace") as proc:
         def read():
             last=0
@@ -173,9 +173,8 @@ def clean_orphans(active_keys,root=ROOT):
 def start(k,repo,commit):
     root=location(k)
     root.mkdir(exist_ok=True,parents=True)
-    import msvcrt
     lock=(root/"lock").open("a+b")
-    try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    try:lock_file(lock)
     except Exception:
         lock.close()
         return status(k)

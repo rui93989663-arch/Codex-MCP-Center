@@ -1,3 +1,4 @@
+import subprocess
 import json, os, sys, tempfile, unittest
 from collections import Counter
 from pathlib import Path
@@ -6,6 +7,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import center as c
 import install
+import updater as u
 
 
 class Consistency(unittest.TestCase):
@@ -55,7 +57,6 @@ class Consistency(unittest.TestCase):
                                  (9, "(?:项远程 |项 )?HTTPS")]:
                 self.assertRegex(doc, rf"(?<!\d){value} ?(?:{label})", name)
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows configuration lock")
     def test_write_and_undo(self):
         rev = c.digest(self.original)
         result = c.action(dict(op="off", key="platformio", rev=rev))
@@ -111,6 +112,11 @@ class Consistency(unittest.TestCase):
                 self.assertEqual(self.cfg.read_bytes(), original)
                 self.assertEqual((target/"server-legacy.py").read_bytes(), b"legacy")
                 self.assertEqual(json.loads((target/"versions.json").read_bytes())["previous"], "1.4.0")
+                output=subprocess.check_output([sys.executable,"-I",str(server),"--rollback"],text=True)
+                self.assertIn("Restored 1.4.0",output)
+                state=json.loads((target/"versions.json").read_text())
+                self.assertEqual((state["active"],state["previous"]),("1.4.0",u.VERSION))
+                self.assertIs(state["auto"],False)
                 self.assertNotIn(name, {r["id"] for r in c.snapshot()["rows"]})
 
 

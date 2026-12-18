@@ -11,7 +11,6 @@ class Progress(unittest.TestCase):
         self.assertIsNone(d.activity("Progress 1 of 0"))
         self.assertNotIn("secret",str(d.activity("Downloading https://secret@example.org")))
 
-    @unittest.skipUnless(sys.platform=="win32","Windows worker")
     def test_live(self):
         def fake(k,repo,phase,notify):
             phase("创建环境")

@@ -51,19 +51,22 @@ jobs:
         with:
           ref: ${{ env.SOURCE }}
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - name: Validate and build from the tested commit
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE"
-          python3 -I - <<'PY'
+          python -I - <<'PY'
           import os, sys
           from pathlib import Path
           sys.path.insert(0, ".")
           import updater
           version = os.environ["VERSION"]
           updater.number(version)
-          notes = Path("RELEASES.md").read_text("utf8").split("\n# v", 1)[0]
-          if version != updater.VERSION or not notes.startswith(f"# v{version} "):
+          notes = updater.release_notes(Path("RELEASES.md").read_text("utf8"), version)
+          if version != updater.VERSION:
               sys.exit("Version mismatch")
           Path(os.environ["RUNNER_TEMP"], "notes.md").write_text(notes, "utf8")
           PY

@@ -12,9 +12,15 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-**v1.8.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+After release, v1.5.x–v1.8.x can update directly. For manual setup verify `Codex-MCP-Center-v1.9.0-Windows.zip`, extract to `center-190` and restart to open **MCP 管理中心 v1.9.0**.
 
-Choose files or paste filenames under 识别工程. Review global changes and hardware/COM conflict warnings in 一键切换环境 and restart after confirming. 全量体检 and manual checks start enabled services, record startup latency (ms) and estimate tool declarations at four UTF-8 bytes per token (first page only), cached locally by config fingerprint. Missing `env_vars` names are flagged without reading secret values, and unreferenced `runtimes/` directories can be cleaned from the workbench.
+Checks prefer the installed Python `mcp` SDK (first page). Only import failure selects built-in dependency-free stdio discovery (initialize, initialized notification and tools/list, up to 20 pages or 2000 tools). No tools are called. Verify remote HTTPS in Codex. Budgets exclude unmeasured services and estimate declaration size, not conversation usage.
+
+Open 变更与报告 for changes and trends. Each successful check adds a sample. The installation root holds `journal.jsonl` and optional Markdown exports under `reports/`, separate from global configuration. Neither stores secrets, arguments, URLs, environment values or tool names. Undo remains single-step.
+
+**v1.9.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+
+Choose files or paste filenames under 识别工程. Review global changes and hardware/COM conflict warnings in 一键切换环境 and restart after confirming. 全量体检 and manual checks start enabled services, record startup latency (ms) and estimate tool declarations at four UTF-8 bytes per token (only retrieved pages when truncated), cached locally by config fingerprint. Missing `env_vars` names are flagged without reading secret values, and unreferenced `runtimes/` directories can be cleaned from the workbench.
 
 **Engineering Workbench (工程工作台)** groups tools for STM32, EasyEDA, SolidWorks, robotics and software testing. It shows local prerequisites and unfinished deployments. Selecting a view does not toggle servers.
 
@@ -30,7 +36,7 @@ Python and GitHub source installs show steps and elapsed time every second. Perc
    ```
 
 3. Quit and reopen Codex. Look under **More → MCP 管理中心**. Check registration with `codex mcp get mcp-center`. New installs register as `mcp-center`. Migration keeps the original directory and name. For legacy `sidebar-probe` registrations use that name in both get and remove commands.
-4. Install Git and Node.js/npm if a recipe needs them. The optional handshake check needs the Python MCP SDK in the same interpreter as the installer. To unregister the center, run `codex mcp remove mcp-center` and restart. This leaves other servers and local files intact.
+4. Install Git and Node.js/npm if a recipe needs them. To unregister the center, run `codex mcp remove mcp-center` and restart. This leaves other servers and local files intact.
 
 ## Before adding a server
 
