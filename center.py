@@ -197,6 +197,11 @@ def save(raw,out):
         finally:
             Path(f.name).unlink(missing_ok=True)
 
+def tool_stats(tools):
+    # Only transport counts to the UI, never the schemas or descriptions.
+    payload=json.dumps(tools,ensure_ascii=False,separators=(",",":")).encode("utf8")
+    return {"tools":len(tools),"tokens":(len(payload)+3)//4 if tools else 0}
+
 async def check(v):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -207,7 +212,11 @@ async def check(v):
         async with asyncio.timeout(18), stdio_client(params,errlog=sink) as (r,w):
             async with ClientSession(r,w) as session:
                 await session.initialize()
-                return len((await session.list_tools()).tools)
+                page=await session.list_tools()
+                tools=[t.model_dump(mode="json",by_alias=True,exclude_none=True) for t in page.tools]
+                stats=tool_stats(tools)
+                stats["partial"]=bool(getattr(page,"nextCursor",None) or getattr(page,"next_cursor",None))
+                return stats
 
 def action(a):
     op=a.get("op","list")
@@ -223,6 +232,19 @@ def action(a):
     p=lib.prefs(BASE)
     entries={**CATALOG,**p["imports"]}
     servers=read(raw)["mcp_servers"]
+    if op=="switch":
+        if not isinstance(k,str) or len(k)>16384:raise ValueError
+        changes=json.loads(k)
+        if not isinstance(changes,dict) or not changes:raise ValueError
+        out=raw
+        for ident,flag in changes.items():
+            if (ident not in servers or ident not in DATA or type(flag) is not bool
+                or ident in ("node_repl","codex_app","cua_repl","sidebar-probe","mcp-center")
+                or servers[ident].get("enabled",True)==flag):
+                raise ValueError
+            out=change(out,ident,"on" if flag else "off")
+        save(raw,out)
+        return snapshot()
     if op in ("channel","sync"):
         src=p.get("feed",{}).get("source","") if op=="sync" else k
         old=p.get("feed",{})
@@ -286,7 +308,9 @@ def action(a):
         if not shutil.which(v["command"]):
             return {"result":"找不到启动程序，请检查安装路径和 PATH"}
         try:
-            return {"result":f"握手成功 · {asyncio.run(check(v))} 个工具"}
+            stats=asyncio.run(check(v))
+            prefix="首批" if stats["partial"] else ""
+            return {"result":f"握手成功 · {prefix}{stats['tools']} 个工具 · 声明约 {stats['tokens']} tokens","stats":stats}
         except TimeoutError:
             return {"result":"18 秒握手超时，请检查依赖下载及启动状态"}
         except Exception as exc:

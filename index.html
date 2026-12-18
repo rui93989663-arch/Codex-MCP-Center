@@ -31,6 +31,11 @@ i em{position:absolute;right:-4px;bottom:-5px;font:700 9px/14px system-ui;border
 #tabs .workbench{border-color:var(--accent);color:var(--accent)}
 #tabs .workbench::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 8px 2px 0}
 #tabs .workbench.sel{background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.benchTools{margin:16px 0;padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.benchTools footer{margin-top:8px}.benchTools small{display:block;margin-top:6px}
+#body label{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+#body label input{width:auto;margin:0;accent-color:var(--accent)}
+#body textarea{display:block;width:100%;min-height:88px;background:var(--bg);color:inherit;border:1px solid var(--line);padding:10px;border-radius:8px;margin:12px 0}
 </style>
 <main><header><div><h1>MCP 管理中心 <small style="color:var(--accent)">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
 <nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">＋ GitHub</button><input type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID" aria-label="搜索 MCP"></nav>
@@ -103,6 +108,88 @@ const workflows={
    '版本管理':'git-local github','页面检查':'playwright chrome-devtools'}]
 }
 let scene='STM32 调试'
+let recognition=''
+const measured=new Map()
+const known=new Set(Object.values(workflows).flatMap(([,steps])=>Object.values(steps).join(' ').split(' ')))
+function recognize(names){
+ const files=names.map(n=>n.trim().split(/[\\/]/).pop().toLowerCase())
+ const rules=[
+  ['STM32 调试',/(\.ioc|\.uvprojx?|^stm32.*\.ld|^stm32.*\.s$)$/],
+  ['嘉立创 EDA',/(\.epro2?|\.esch|\.epcb|\.eprj|^easyeda.*\.json)$/],
+  ['SolidWorks',/\.(sldprt|sldasm|slddrw)$/],
+  ['机器人联调',/(^package\.xml|\.launch(\.py|\.xml|\.yaml)?|\.urdf|\.xacro|\.rviz)$/],
+  ['编程与测试',/^(package\.json|pyproject\.toml|cargo\.toml|go\.mod|cmakelists\.txt|requirements\.txt|.+\.(sln|csproj|py|ts|cpp|js))$/]
+ ]
+ return rules.map(([name,re])=>[name,files.filter(f=>re.test(f)).length]).filter(([,n])=>n)
+}
+function identify(){
+ const box=$('body'),panel=$('info')
+ box.replaceChildren()
+ put(box,'b','识别工程')
+ put(box,'p','选择工程文件或小型工程目录。仅在页面内匹配文件名，不读取内容、不上传。多种结果由你选择。')
+ const controls=put(box,'div','','row')
+ const input=put(box,'textarea','')
+ input.placeholder='也可以粘贴文件名或路径，每行一项，例如 board.ioc'
+ const result=put(box,'div','','row')
+ function scan(names){
+   result.replaceChildren()
+   const matches=recognize(names)
+   if(!matches.length){put(result,'p','未识别到工程标志，请补充文件名或手动选择场景。');return}
+   for(const [name,n] of matches)btn(result,name+' · '+n+' 项匹配',()=>{
+     scene=name;recognition=name+' · 匹配 '+n+' 个文件名';panel.close();box.replaceChildren();resetFilters();render()
+   },'primary')
+ }
+ for(const directory of [false,true]){
+   const picker=put(controls,'input','')
+   picker.type='file';picker.hidden=true;picker.multiple=true
+   if(directory)picker.webkitdirectory=true
+   picker.onchange=()=>{scan(Array.from(picker.files,f=>f.name));picker.value=''}
+   btn(controls,directory?'选择目录':'选择文件',()=>picker.click())
+ }
+ btn(controls,'识别文本',()=>scan(input.value.split(/\r?\n/)))
+ btn(box,'关闭',()=>{panel.close();box.replaceChildren()})
+ panel.showModal()
+}
+function footprint(rows){
+ const samples=rows.map(r=>measured.get(r.id)).filter(Boolean)
+ const sum=k=>samples.reduce((n,s)=>n+s[k],0)
+ return samples.length?sum('tools')+' 个工具 · 声明约 '+sum('tokens')+' tokens'+(samples.some(s=>s.partial)?'（含分页首批）':'')+' · 未测 '+(rows.length-samples.length)+' 项':'未测 '+rows.length+' 项'
+}
+function switchScene(labels){
+ const rows=data.rows.filter(r=>r.installed&&r.editable&&known.has(r.id))
+ const panel=$('info'),box=$('body')
+ box.replaceChildren()
+ put(box,'b','切换环境 · '+scene)
+ put(box,'p','勾选表示切换后启用。默认保留本场景已启用项，其他场景可手动保留。不会自动启用已停用服务。系统、插件及未列出的服务不变。')
+ const hasActive=rows.some(r=>labels.has(r.id)&&r.active)
+ const choices=rows.map(r=>{
+   const label=put(box,'label',''),field=put(label,'input','')
+   field.type='checkbox';field.checked=r.active&&(!hasActive||labels.has(r.id))
+   put(label,'span',r.title+' · '+(labels.get(r.id)||'其他场景')+(r.active?' · 当前开启':' · 当前关闭'))
+   field.onchange=update
+   return [r,field]
+ })
+ const review=put(box,'p','')
+ review.style.whiteSpace='pre-line'
+ put(box,'p','全局更改，影响所有项目。启用可能运行第三方程序。重启 Codex 生效，可用「撤销上次更改」还原。','caution')
+ const foot=put(box,'footer','')
+ btn(foot,'取消',()=>panel.close())
+ const rev=data.rev
+ let changes
+ const apply=btn(foot,'确认切换',()=>{
+   if(busy||!ready||rev!==data.rev){review.textContent='配置变化，请重新打开预览。';return}
+   panel.close();run('switch',{id:JSON.stringify(changes)})
+ },'primary')
+ function update(){
+   const changed=choices.filter(([r,f])=>r.active!==f.checked)
+   changes=Object.fromEntries(changed.map(([r,f])=>[r.id,f.checked]))
+   const off=changed.filter(([,f])=>!f.checked).map(([r])=>r)
+   const selected=choices.some(([r,f])=>f.checked&&labels.has(r.id))
+   apply.disabled=!changed.length||!selected
+   review.textContent=(!selected?'请先选择本场景的可管理服务。':changed.map(([r,f])=>(f.checked?'启用 ':'停用 ')+r.id).join('\n')||'无需更改。')+(off.length?'\n拟停用项：'+footprint(off):'')
+ }
+ update();panel.showModal();panel.scrollTop=0
+}
 function dependencies(r){
  if(r.installed)return []
  const py=['Python','venv','ensurepip']
@@ -128,7 +215,17 @@ function drawBench(rows){
  put(head,'small',options.length+' 个候选 · '+enabled+' 个已启用 · 仅浏览，不切换配置')
  put(box,'p',tip)
  const bar=put(box,'div','','row')
- for(const key of Object.keys(workflows))btn(bar,key,()=>{scene=key;resetFilters();render()},scene===key?'sel':'')
+ for(const key of Object.keys(workflows))btn(bar,key,()=>{scene=key;recognition='';resetFilters();render()},scene===key?'sel':'')
+ const tools=put(box,'section','','benchTools'),line=put(tools,'div','','row')
+ btn(line,'识别工程',identify)
+ btn(line,'一键切换环境',()=>switchScene(labels),'primary').disabled=!ready||busy
+ put(line,'small',recognition||'手动选择场景 · 仅确认切换后写入配置')
+ const active=rows.filter(r=>r.installed&&r.active)
+ const spare=active.filter(r=>r.editable&&known.has(r.id)&&!labels.has(r.id))
+ const stats=put(tools,'footer','')
+ put(stats,'strong','上下文优化 · '+active.length+' 项启用')
+ put(stats,'span',footprint(active))
+ put(tools,'small','可精简 '+spare.length+' 项：'+(spare.map(r=>r.title).join('、')||'暂无')+'。点服务「检测」采样，仅当前页面有效。工具声明按 UTF-8 字节数 ÷ 4 粗估，不是实际对话占用。')
  const env=put(box,'div','','row checks')
  put(env,'strong','本机预检')
  for(const [k,ok] of Object.entries(data.environment||{}))put(env,'small',(ok?'✓ ':'未找到 ')+k,ok?'ok':'')
@@ -365,8 +462,8 @@ async function run(op,r){
  }
  else if(op==='lookup'){ask('import',{...r,title:result.preview.title,target:result.preview.pkg},'导入目录')}
  else if(op==='latest'){if(result.latest===r.current)msg='已是最新版本：'+r.current;else ask('update',{...r,target:result.latest},'更换固定版本')}
- else if(op==='test'){tests.set(r.id,result.result);msg=r.title+' · '+result.result}
- else{if(!result.rows)throw Error('未收到配置，请刷新');data=result;tests.clear()
+ else if(op==='test'){tests.set(r.id,result.result);if(result.stats)measured.set(r.id,result.stats);else measured.delete(r.id);msg=r.title+' · '+result.result}
+ else{if(!result.rows)throw Error('未收到配置，请刷新');if(data.rev!==result.rev)measured.clear();data=result;tests.clear()
  if(op==='sync'||op==='channel'){msg=data.channel?'社区目录已同步 · '+data.channel:'已取消订阅';if(op==='channel'){kind=data.channel?'社区投稿':'';$('kind').value=kind;tab='精选市场';cat='全部';$('q').value=''}}
  else if(op==='import'){tab='精选市场';cat='自定义';kind='';$('kind').value='';$('q').value='';msg='已导入。请审查后点击添加。'}
  else if(op==='profile'||op==='favorite'){cat='全部';msg='偏好已保存。'}

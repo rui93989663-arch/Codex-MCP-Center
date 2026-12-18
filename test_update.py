@@ -13,7 +13,7 @@ class Updates(unittest.TestCase):
         u.save(self.state, dict(active=u.VERSION, auto=False))
         self.files = {n:(u.CODE/n).read_bytes() for n in u.FILES}
         u.stage(self.root, u.VERSION, self.files)
-        self.files["updater.py"] = self.files["updater.py"].replace(u.VERSION.encode(), b"1.6.1")
+        self.files["updater.py"] = self.files["updater.py"].replace(u.VERSION.encode(), b"1.7.1")
 
     def test_archive(self):
         data = io.BytesIO()
@@ -22,24 +22,24 @@ class Updates(unittest.TestCase):
                 z.writestr(u.PREFIX+name, body)
             z.writestr("../config.toml", "ignored")
         raw = data.getvalue()
-        sums = hashlib.sha256(raw).hexdigest().encode()+b"  Codex-MCP-Center-v1.6.1-Windows.zip"
+        sums = hashlib.sha256(raw).hexdigest().encode()+b"  Codex-MCP-Center-v1.7.1-Windows.zip"
         with patch.object(u,"fetch",side_effect=[sums,raw,sums,raw+b"x"]):
-            self.assertEqual(u.package("1.6.1"),self.files)
+            self.assertEqual(u.package("1.7.1"),self.files)
             with self.assertRaises(ValueError):
-                u.package("1.6.1")
+                u.package("1.7.1")
 
     def test_invalid(self):
-        for v in ["1.6.1-rc1","../2.0.0","1.6"]:
+        for v in ["1.7.1-rc1","../2.0.0","1.6"]:
             with self.assertRaises(ValueError):
                 u.number(v)
         with self.assertRaises(ValueError):
-            u.stage(self.root,"1.7.0",self.files)
+            u.stage(self.root,"1.8.0",self.files)
 
     @unittest.skipUnless(sys.platform=="win32","Windows file lock")
     def test_auto_and_rollback(self):
         def call(k):
             return u.control(k,self.root)
-        with patch.object(u,"latest",side_effect=["1.4.0","1.6.1","1.6.1"]) as latest, patch.object(u,"package",side_effect=[ValueError(),self.files]) as pkg:
+        with patch.object(u,"latest",side_effect=["1.4.0","1.7.1","1.7.1"]) as latest, patch.object(u,"package",side_effect=[ValueError(),self.files]) as pkg:
             call("tick")
             latest.assert_not_called()
             call("enable")
@@ -51,7 +51,7 @@ class Updates(unittest.TestCase):
             self.assertEqual(json.loads(self.state.read_text())["active"],u.VERSION)
             call("enable")
             call("tick")
-            self.assertEqual(json.loads(self.state.read_text())["active"],"1.6.1")
+            self.assertEqual(json.loads(self.state.read_text())["active"],"1.7.1")
             launcher = self.root/"server.py"
             launcher.write_bytes((u.CODE/"launcher.py").read_bytes())
             subprocess.run([sys.executable,"-I",launcher,"--rollback"],check=True)

@@ -84,6 +84,10 @@ setImmediate(async()=>{
  state.environment={'Python':true,venv:true,ensurepip:true,Git:false,'Node.js':true,npm:true}
  state.interrupted=['fetch']
  const before=calls.length
+ assert.deepEqual(Array.from(ctx.recognize(['board.IOC','app.uvprojx','part.SLDASM','package.xml','demo.epro','app.py']),m=>m[1]),[2,1,1,1,1])
+ assert.equal(ctx.recognize(['random.txt']).length,0)
+ vm.runInNewContext("measured.set('platformio',{tools:2,tokens:90})",ctx)
+ assert(ctx.footprint(state.rows).includes('90 tokens'))
  els.tabs.children.at(-1).onclick()
  assert.equal(els.bench.hidden,false)
  assert.equal(els.q.value,'')

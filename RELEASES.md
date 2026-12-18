@@ -1,3 +1,11 @@
+# v1.7.0 · Windows
+
+工程工作台新增文件名识别、环境切换预览和 MCP 工具声明开销估算。识别只在本地处理所选文件名；混合工程可选择匹配场景。批量切换修改用户级配置，重启生效，可撤销最近一次更改。检测会启动所选服务，不自动扫描设备。
+
+Project recognition, reversible environment switching and tool schema estimates. Choose project files or paste names. Changes affect all projects; review before confirming. Estimates are not actual conversation usage.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v1.7.0/docs/INSTALL.md)
+
 # v1.6.0 · Windows
 
 新增「工程工作台」：按 STM32 调试、嘉立创 EDA、SolidWorks、机器人联调、编程与测试分组。显示本机安装工具预检结果和未完成的部署。切换场景不会更改服务配置或连接设备。预检不验证硬件、许可证、网络或版本兼容性。
