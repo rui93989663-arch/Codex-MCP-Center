@@ -6,11 +6,13 @@
 
 安装 Python 3.11 以上版本（推荐 3.13），启动一次支持全局 MCP App 入口的 Codex Desktop。普通用户打开 PowerShell，确认 `python -V` 和 `codex --version` 可用。安装器也会尝试定位 Microsoft Store 版 Codex。
 
-从同一个 Release 的 Assets 下载 Windows.zip 和 SHA256SUMS.txt，放在同一文件夹。以下以 v1.8.0 为例，在该文件夹中运行：
+从同一个 Release 的 Assets 下载 `Codex-MCP-Center-v1.8.0-Windows.zip` 和 `SHA256SUMS.txt`，放在同一文件夹。以下以 v1.8.0 为例，在该文件夹中运行：
 
 ```powershell
 $zip = 'Codex-MCP-Center-v1.8.0-Windows.zip'
-if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne ((Get-Content .\SHA256SUMS.txt -Raw) -split '\s+')[0]) { throw 'SHA256 mismatch' }
+$sum = (Get-Content -LiteralPath .\SHA256SUMS.txt -Raw -ErrorAction Stop).Trim() -split '\s+'
+if ($sum.Count -ne 2 -or $sum[1] -cne $zip -or $sum[0] -notmatch '^[0-9a-f]{64}$' -or
+    (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -ne $sum[0]) { throw 'SHA256 or filename mismatch' }
 Expand-Archive -LiteralPath $zip -DestinationPath .\center-180
 cd .\center-180\Codex-MCP-Center
 ```
@@ -20,6 +22,8 @@ cd .\center-180\Codex-MCP-Center
 ## 2 · 选择安装方式
 
 已安装 v1.5.x–v1.7.x：直接在管理中心选择「版本更新 → 安装最新稳定版」，然后重启 Codex。无需运行安装脚本。
+
+首次安装注册为 `mcp-center`。迁移未修改的 v1.4.0 时保留原目录和注册名（`sidebar-probe` 或 `mcp-center`）。同时存在两种注册名时迁移会停止。
 
 首次安装：
 
@@ -40,7 +44,7 @@ python -I install.py --upgrade
 
 ## 3 · 打开和验证
 
-完全退出并重新启动 Codex → 左侧「更多」→「MCP 管理中心 v1.8.0」。点击「工程工作台」，确认可切换五个场景。再打开精选市场，搜索 PlatformIO，点星标并在「我的收藏」核对。若注册成功却没有入口，检查自定义边栏、客户端版本和 MCP 启用状态。客户端不支持入口时，重复安装无效。
+完全退出并重新启动 Codex → 左侧「更多」→「MCP 管理中心 v1.8.0」。点击「工程工作台」，确认可切换五个场景。再打开「全部服务」，搜索 PlatformIO，点星标并在「我的收藏」核对。若注册成功却没有入口，检查自定义边栏、客户端版本和 MCP 启用状态。客户端不支持入口时，重复安装无效。
 
 ## 4 · 更新和回退
 
@@ -58,6 +62,6 @@ python -I (Join-Path $base 'mcp\mcp-center\server.py') --rollback
 ## English
 
 1. Start Codex Desktop once. Check Python 3.11+ and Codex CLI. Download both Windows ZIP and SHA256SUMS.txt from the same release. Run the first block above in the download folder; stop on mismatch. Review the code before running it.
-2. Use the first block in section 2 for a new installation, or the second for an unmodified 1.4.0 installation after quitting Codex. Never run both. Restart and open **More → MCP 管理中心**. Search PlatformIO and try the star. Registration alone does not guarantee sidebar support.
+2. Use the first block in section 2 for a new installation, or the second for an unmodified 1.4.0 installation after quitting Codex. New installs register as `mcp-center`. Migration preserves the original name, including `sidebar-probe`. Never run both. Restart and open **More → MCP 管理中心**. In **全部服务**, search for PlatformIO and try the star. Registration alone does not guarantee sidebar support.
 3. **版本更新** → **检查更新** checks only; **安装最新稳定版** installs now. **开启自动更新** opts in to stable updates on page open at most once every 24 hours. This trusts code from the upstream releases; SHA256 from the same release is not a signature. Restart to load the new version. Community listings, external tools and the launcher are separate.
 4. If a previous version exists, quit Codex and use the rollback block in section 4. Substitute the original installation folder for migrated installs. Rollback disables automatic updates. To unregister only, use `codex mcp remove mcp-center` or the original registration name.

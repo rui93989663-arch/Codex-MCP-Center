@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [社区投稿 / Contributing](CONTRIBUTING.md) · [版本说明](RELEASES.md)
 
-在 Codex 侧栏搜索、收藏和管理 MCP 服务。内置 116 项目录，覆盖嵌入式、嘉立创 EDA、SolidWorks、开发工具等方向。47 项有快捷接入方式：12 项 npm、20 项 Python、6 项 GitHub 源码、9 项远程 HTTPS。数量指接入配方，不是全部实机验证通过的数量。
+在 Codex 侧栏搜索、收藏和管理 MCP 服务。内置目录共 122 项（catalog.json 29 项，market.json 93 项），其中 116 项进入精选市场，覆盖嵌入式、嘉立创 EDA、SolidWorks、开发工具等方向。全目录有 48 项支持快捷接入，包含 12 项 npm（内置 4 项，目录补充 8 项）和 recipes.json 的 36 条配方（21 项 Python、6 项 GitHub 源码、9 项远程 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。数量指接入配方，不是全部实机验证通过的数量。
 
 **v1.8.0 · Windows**　界面为简体中文。项目组合切换用户级启停状态，不是项目隔离。订阅社区目录时填入发布仓库的 `owner/repo`，默认不订阅。
 
@@ -25,11 +25,11 @@ Python 和 GitHub 源码部署时，进度条每秒刷新步骤和用时。百�
 
 **已有 v1.4.0？** 请按教程运行一次 `python -I install.py --upgrade`。新版可在「版本更新」开启自动更新，默认关闭。以下为首次安装步骤。
 
-1. 安装并至少启动一次 Codex Desktop，确认能使用 Codex CLI，准备 Python 3.13（最低 3.11，单个服务要求可能更高）。解压 ZIP 至普通目录，不要直接在压缩包内运行。
+1. 安装并至少启动一次 Codex Desktop，确认能使用 Codex CLI，准备 Python 3.13（最低 3.11，单个服务要求可能更高）。按教程核对同一版本的 ZIP 文件名与 SHA256 后解压至普通目录，不要直接在压缩包内运行。
 2. 在解压目录打开 PowerShell，审查脚本后运行 `python -I install.py --check`，再运行 `python -I install.py`。无需管理员权限。遇到重复注册会停止，不要覆盖已有目录。
-3. 完全退出并重开 Codex，点击「更多 → MCP 管理中心 v1.8.0」。侧栏入口由客户端提供，不保证所有客户端/账户都支持。服务 ID 为 mcp-center。
+3. 完全退出并重开 Codex，点击「更多 → MCP 管理中心 v1.8.0」。侧栏入口由客户端提供，不保证所有客户端/账户都支持。全新安装注册为 `mcp-center`。迁移保留原注册名和目录，旧名 `sidebar-probe` 继续有效。
 4. 按需安装 Git、Node.js LTS（含 npm/npx）。连接检测可选依赖：在运行安装脚本的同一 Python 环境中安装 mcp SDK（例如独立虚拟环境中运行 python -m pip install "mcp==2.2.0"）。没有 SDK 仍可使用目录。
-5. 取消注册：`codex mcp remove mcp-center`，然后重启。不会移除用本工具添加的服务、缓存或用户数据。
+5. 取消注册：`codex mcp remove mcp-center`（旧名请用 `codex mcp remove sidebar-probe`），然后重启。不会移除用本工具添加的服务、缓存或用户数据。
 ## 权限与限制
 本工具可更改用户级 config.toml，影响所有项目。操作前会存完整配置备份，可能含密钥。不要分享整个安装目录。手动注册的自定义服务不会自动接管。启用、握手和外部应用可用是三种状态。
 * npm 在服务启动时下载并运行。Python 与源码在确认后下载并安装到独立目录，检查启动文件成功后写入配置，保持 Codex 打开并等候完成。只固定主包版本或 Git 提交，不锁定全部传递依赖。源码、依赖安装及运行均可执行第三方代码，虚拟环境不是沙箱。请自行审查项目与许可证。

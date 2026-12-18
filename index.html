@@ -566,6 +566,7 @@ async function upgrade(key){
    box.replaceChildren()
    put(box,'h2','管理中心 v__VERSION__')
    put(box,'p',s.message)
+   put(box,'p','全新安装注册为 mcp-center。迁移保留原注册名，旧名 sidebar-probe 继续有效，无需重复注册。')
    put(box,'p','自动更新：'+(s.auto?'已开启':'已关闭')+' · 开启后，打开页面时每天最多检查一次，自动安装 GitHub 稳定版，重启生效。')
    put(box,'p','仅更新管理中心。将信任 rui93989663-arch/Codex-MCP-Center 的发布代码；同源 SHA256 校验不等于签名。')
    if(s.previous)put(box,'p','可回退至 v'+s.previous+' · 见安装教程')

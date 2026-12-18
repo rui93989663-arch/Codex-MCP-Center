@@ -1,5 +1,9 @@
 # v1.8.0 · Windows
 
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v1.8.0) 获取 `Codex-MCP-Center-v1.8.0-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
 新增同类硬件/桥接互斥冲突提醒（探针、串口、嘉立创 EDA 桥接、SolidWorks COM），支持切换预览一键同组消歧。新增「全量体检」与本地配置指纹缓存，记录工具数、粗估 tokens 与启动耗时（ms），并对高开销/高耗时服务发出预警。新增仅按变量名检查 `env_vars` 缺失状态，以及工作台一键清理已卸载服务的孤立运行目录。
 
 Conflict guards for probe/serial/EDA/SolidWorks tools, batch health audit with startup latency and locally cached config-fingerprinted stats, secret-free missing `env_vars` checks, and orphan runtime directory cleanup.

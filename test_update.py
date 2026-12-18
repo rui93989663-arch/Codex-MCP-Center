@@ -28,6 +28,29 @@ class Updates(unittest.TestCase):
             with self.assertRaises(ValueError):
                 u.package("1.8.1")
 
+    def test_release_manifest(self):
+        self.assertEqual(set(u.FILES), set(
+            "server.py center.py updater.py library.py deploy.py community.py "
+            "recipes.json market.json catalog.json index.html".split()))
+        name = f"Codex-MCP-Center-v{u.VERSION}-Windows.zip"
+        for doc in ("RELEASES.md", "docs/INSTALL.md"):
+            contents = (u.CODE/doc).read_text("utf8")
+            self.assertIn(name, contents)
+            self.assertIn("SHA256SUMS.txt", contents)
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as archive:
+            for filename in [*u.FILES, "install.py", "launcher.py"]:
+                if filename != "recipes.json":
+                    archive.writestr("Codex-MCP-Center/"+filename, (u.CODE/filename).read_bytes())
+        raw = data.getvalue()
+        digest = hashlib.sha256(raw).hexdigest()
+        for filename, error in [(name, KeyError), ("wrong.zip", ValueError)]:
+            sums = f"{digest}  {filename}\n".encode()
+            with patch.object(u, "fetch", side_effect=[sums, raw]) as fetch:
+                with self.assertRaises(error):
+                    u.package(u.VERSION)
+                fetch.assert_called_with(f"download/v{u.VERSION}/{name}", 8 << 20)
+
     def test_invalid(self):
         for v in ["1.8.1-rc1","../2.0.0","1.6"]:
             with self.assertRaises(ValueError):

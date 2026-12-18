@@ -1,0 +1,81 @@
+name: Test and publish Codex MCP Center
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version to publish from main (without v)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -I community.py
+      - run: python -I -m unittest discover -v
+      - run: node ui-test.cjs
+      - run: python -m compileall -q .
+      - name: Validate JSON
+        run: python -I -c "import json, pathlib; [json.loads(f.read_text('utf8')) for f in pathlib.Path('.').glob('*.json')]"
+
+  release:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'rui93989663-arch/Codex-MCP-Center' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    concurrency: publish-stable
+    runs-on: ubuntu-latest
+    env:
+      SOURCE: ${{ github.sha }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Validate and build from the tested commit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          python3 -I - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, ".")
+          import updater
+          version = os.environ["VERSION"]
+          updater.number(version)
+          notes = Path("RELEASES.md").read_text("utf8").split("\n# v", 1)[0]
+          if version != updater.VERSION or not notes.startswith(f"# v{version} "):
+              sys.exit("Version mismatch")
+          Path(os.environ["RUNNER_TEMP"], "notes.md").write_text(notes, "utf8")
+          PY
+          FILE="Codex-MCP-Center-v${VERSION}-Windows.zip"
+          git archive --format=zip --prefix=Codex-MCP-Center/ -o "$FILE" "$SOURCE"
+          unzip -tq "$FILE"
+          sha256sum "$FILE" > SHA256SUMS.txt
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+      - name: Create stable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" "$FILE" SHA256SUMS.txt --target "$SOURCE" --title "Codex-MCP-Center v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          gh release view "v$VERSION" --json url,isDraft,isPrerelease,assets

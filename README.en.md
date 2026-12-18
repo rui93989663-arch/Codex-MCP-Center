@@ -4,7 +4,7 @@
 
 [简体中文](README.md) · [Contribute a listing](CONTRIBUTING.md) · [Release notes](RELEASES.md)
 
-An unofficial local MCP App for desktop clients that support global sidebar entries. The interface is in Simplified Chinese. Browse 116 listings, filter by setup method, bookmark tools, and switch named sets of user-wide MCP settings. The catalog focuses on firmware, EasyEDA Pro, SolidWorks and software development.
+An unofficial local MCP App for desktop clients that support global sidebar entries. The interface is in Simplified Chinese. Browse 122 catalog entries (116 in the curated market), filter by setup method, bookmark tools, and switch named sets of user-wide MCP settings. The catalog focuses on firmware, EasyEDA Pro, SolidWorks and software development.
 
 ![Animated example: search and bookmark](docs/demo.svg)
 
@@ -21,7 +21,7 @@ Choose files or paste filenames under 识别工程. Review global changes and ha
 Python and GitHub source installs show steps and elapsed time every second. Percentages refer to the current file or Git operation, not the whole installation.
 
 
-1. Launch Codex Desktop at least once. Install Python 3.11 or later (3.13 recommended) and make sure the Codex CLI works. Download a release or the repository ZIP and extract it.
+1. Launch Codex Desktop at least once. Install Python 3.11 or later (3.13 recommended) and make sure the Codex CLI works. Verify the Windows ZIP filename and SHA256 against SHA256SUMS.txt from the same release before extracting it.
 2. Review the scripts. Open PowerShell in the folder containing `install.py` and run:
 
    ```powershell
@@ -29,14 +29,14 @@ Python and GitHub source installs show steps and elapsed time every second. Perc
    python -I install.py
    ```
 
-3. Quit and reopen Codex. Look under **More → MCP 管理中心**. Check registration with `codex mcp get mcp-center`. Existing installations are not overwritten.
+3. Quit and reopen Codex. Look under **More → MCP 管理中心**. Check registration with `codex mcp get mcp-center`. New installs register as `mcp-center`. Migration keeps the original directory and name. For legacy `sidebar-probe` registrations use that name in both get and remove commands.
 4. Install Git and Node.js/npm if a recipe needs them. The optional handshake check needs the Python MCP SDK in the same interpreter as the installer. To unregister the center, run `codex mcp remove mcp-center` and restart. This leaves other servers and local files intact.
 
 ## Before adding a server
 
 The center edits user-wide configuration, not per-project settings. Configuration backups may contain secrets. Never publish your installed directory. Selecting a recipe may download, build and run third-party code with your privileges. Virtual environments are not security sandboxes. Review dependencies, licenses, permissions, and network access. Remote endpoints may require OAuth and receive tool inputs. Credentials, CAD licenses, EDA bridges, drivers and hardware are not included.
 
-The 47 shortcuts describe configuration or installation paths, not a guarantee of compatibility. A successful handshake is not a hardware test. Do not use configuration status as permission to flash or move a device.
+Across the full catalog, the 48 shortcuts include 12 npm packages and 36 recipes (21 Python, 6 GitHub source and 9 HTTPS). The curated market has 47 shortcuts including 20 Python recipes because it excludes PlatformIO. Compatibility varies. A successful handshake is not a hardware test. Do not use configuration status as permission to flash or move a device.
 
 ## Community
 
