@@ -151,5 +151,93 @@ setImmediate(async()=>{
  state.trend=[100,149].map(tokens=>({tokens}))
  ctx.reports()
  assert(!els.body.children.some(x=>x.textContent.includes('增加')))
+ // Offline resource and theme contracts
+ for(const tag of ['style','script']){
+   assert.equal(page.match(new RegExp('<'+tag+'\\b','gi')).length,1)
+   assert(page.includes('<'+tag+'>'))
+ }
+ assert.doesNotMatch(page,/@import|<link\b|url\(\s*['"]?(?:https?:)?\/\/|@font-face|transition\s*:\s*all\b|outline\s*:\s*none\b/i)
+ for(const token of [':focus-visible','@media (prefers-color-scheme:light)','@media (prefers-reduced-motion: reduce)',
+   '.skip','href="#grid"','aria-labelledby="heading"','aria-label="搜索 MCP"'])assert(page.includes(token),token)
+ const css=page.split('<style>')[1].split('</style>')[0]
+ const themes=Array.from(css.matchAll(/:root\s*\{([^}]+)\}/g),m=>Object.fromEntries(
+   Array.from(m[1].matchAll(/--([\w-]+):([^;]+);/g),v=>[v[1],v[2]])))
+ assert.equal(themes.length,2)
+ assert.deepEqual(Object.keys(themes[0]).sort(),Object.keys(themes[1]).sort())
+ function luminance(rgb){
+   const [r,g,b]=rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+   return .2126*r+.7152*g+.0722*b
+ }
+ for(const theme of themes){
+   const rgb=key=>{
+     const hex=theme[key].slice(1)
+     return (hex.length===3?hex.replace(/./g,'$&$&'):hex).match(/../g).map(x=>parseInt(x,16))
+   }
+   const surfaces=['bg','surface','surface-2','surface-3','accent-soft','danger-soft']
+   const ratios={}
+   function check(key,backgrounds,min=4.5){
+     const a=luminance(rgb(key))
+     const ratio=Math.min(...backgrounds.map(bg=>{
+       const b=luminance(typeof bg==='string'?rgb(bg):bg)
+       return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+     }))
+     ratios[key]=ratio.toFixed(2)
+     assert(ratio>=min,key+' on '+theme.bg+' contrast '+ratio)
+   }
+   for(const key of ['ink','ink-2','ink-3','star'])check(key,surfaces)
+   for(const key of ['ok','warn','danger'])check(key,[...surfaces,key+'-soft'])
+   check('on-accent',['accent-fill','accent-fill-hover'])
+   for(const key of ['line-strong','focus'])check(key,surfaces,3)
+   for(const key of ['accent-fill','accent-fill-hover'])check(key,['bg','surface','surface-2'],3)
+   for(const key of ['cat-mech','cat-eda','cat-emb','cat-sys','accent']){
+     const tint=rgb('surface').map((v,i)=>v*.86+rgb(key)[i]*.14)
+     check(key,[...(key==='accent'?surfaces:['surface']),tint])
+   }
+   console.log(theme.bg,JSON.stringify(ratios))
+ }
+
+ function empty(pattern){
+   assert.equal(cards().length,1)
+   assert.equal(cards()[0].className,'empty')
+   assert.match(cards()[0].textContent,pattern)
+ }
+ els.tabs.children[0].onclick()
+ els.q.value='missing';els.q.oninput()
+ empty(/没有匹配/)
+ els.q.value='';els.q.oninput()
+ els.tabs.children[3].onclick()
+ empty(/收藏.*☆/)
+ els.kind.value='npm';els.kind.onchange()
+ empty(/没有匹配/)
+ els.kind.value='';els.kind.onchange()
+ state.rows=[]
+ els.tabs.children[0].onclick()
+ empty(/精选市场/)
+ els.tabs.children[1].onclick()
+ empty(/社区目录与投稿/)
+
+ // Check the action row without counting the read-only <small> as a button.
+ const cases=[
+   [{installed:true,editable:true,test:true,active:true,favorite:true},['检测','停用','详情'],'● 已启用'],
+   [{installed:true,editable:true},['启用','详情'],'○ 已停用'],
+   [{package:'demo'},['添加','详情'],'npm'],
+   [{plan:['py','demo']},['部署','详情'],'Python'],
+   [{installed:true,active:true},['详情'],'● 已启用']
+ ]
+ state.rows=cases.map(([flags],i)=>({id:'test'+i,title:'服务'+i,cat:'开发工具',repo:'owner/demo',...flags}))
+ els.tabs.children[2].onclick()
+ assert.equal(els.tabs.children[2].ariaPressed,'true')
+ assert.equal(els.cats.children[0].ariaPressed,'true')
+ assert.equal(cards().length,cases.length)
+ for(const [i,card] of cards().entries()){
+   const [flags,labels,status]=cases[i],head=card.children[0].children
+   assert.equal(head[0].children[0].ariaHidden,'true')
+   assert.equal(head[2].textContent,status)
+   assert.equal(head[3].ariaLabel,'服务'+i+(flags.favorite?'：取消收藏':'：收藏'))
+   const buttons=actions(card).filter(x=>x.onclick)
+   assert.deepEqual(buttons.map(x=>x.textContent),labels)
+   assert.equal(buttons.at(-1).className,'ghost')
+   assert.equal(buttons[0].className==='primary',['启用','添加','部署'].includes(labels[0]))
+ }
  console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual and npm actions OK')
 })

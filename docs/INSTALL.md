@@ -6,22 +6,22 @@
 
 安装 Python 3.11 以上版本（推荐 3.13），启动一次支持全局 MCP App 入口的 Codex Desktop。普通用户打开 PowerShell，确认 `python -V` 和 `codex --version` 可用。安装器也会尝试定位 Microsoft Store 版 Codex。
 
-从同一个 Release 的 Assets 下载 `Codex-MCP-Center-v1.9.0-Windows.zip` 和 `SHA256SUMS.txt`，放在同一文件夹。以下以 v1.9.0 为例，在该文件夹中运行：
+从同一个 Release 的 Assets 下载 `Codex-MCP-Center-v1.9.1-Windows.zip` 和 `SHA256SUMS.txt`，放在同一文件夹。以下以 v1.9.1 为例，在该文件夹中运行：
 
 ```powershell
-$zip = 'Codex-MCP-Center-v1.9.0-Windows.zip'
+$zip = 'Codex-MCP-Center-v1.9.1-Windows.zip'
 $sum = (Get-Content -LiteralPath .\SHA256SUMS.txt -Raw -ErrorAction Stop).Trim() -split '\s+'
 if ($sum.Count -ne 2 -or $sum[1] -cne $zip -or $sum[0] -notmatch '^[0-9a-f]{64}$' -or
     (Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -ne $sum[0]) { throw 'SHA256 or filename mismatch' }
-Expand-Archive -LiteralPath $zip -DestinationPath .\center-190
-cd .\center-190\Codex-MCP-Center
+Expand-Archive -LiteralPath $zip -DestinationPath .\center-191
+cd .\center-191\Codex-MCP-Center
 ```
 
 校验失败就停止。同源校验只能检测不一致，不是独立签名。请审阅解压后的脚本。
 
 ## 2 · 选择安装方式
 
-稳定版发布后，已安装 v1.5.x–v1.8.x：直接在管理中心选择「版本更新 → 安装最新稳定版」，然后重启 Codex。无需运行安装脚本。
+稳定版发布后，已安装 v1.5.x–v1.9.x：直接在管理中心选择「版本更新 → 安装最新稳定版」，然后重启 Codex。无需运行安装脚本。
 
 首次安装注册为 `mcp-center`。迁移未修改的 v1.4.0 时保留原目录和注册名（`sidebar-probe` 或 `mcp-center`）。同时存在两种注册名时迁移会停止。
 
@@ -44,7 +44,7 @@ python -I install.py --upgrade
 
 ## 3 · 打开和验证
 
-完全退出并重新启动 Codex → 左侧「更多」→「MCP 管理中心 v1.9.0」。点击「工程工作台」，确认可切换五个场景。再打开「全部服务」，搜索 PlatformIO，点星标并在「我的收藏」核对。若注册成功却没有入口，检查自定义边栏、客户端版本和 MCP 启用状态。客户端不支持入口时，重复安装无效。
+完全退出并重新启动 Codex → 左侧「更多」→「MCP 管理中心 v1.9.1」。点击「工程工作台」，确认可切换五个场景。再打开「全部服务」，搜索 PlatformIO，点星标并在「我的收藏」核对。若注册成功却没有入口，检查自定义边栏、客户端版本和 MCP 启用状态。客户端不支持入口时，重复安装无效。
 
 ## 4 · 更新和回退
 

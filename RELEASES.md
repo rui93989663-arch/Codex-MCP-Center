@@ -1,3 +1,15 @@
+# v1.9.1 · Windows
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v1.9.1) 获取 `Codex-MCP-Center-v1.9.1-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+界面升级为「丝印工作台」：双主题语义色板、位号底盘卡片、分段场景控件、更清晰的按钮层级与状态反馈、响应式导航与搜索、对话框与报告排版、空状态引导，以及键盘焦点、aria、减少动画与触控命中区改进。功能、目录数据与 1.9.0 相同。
+
+Silkscreen Workbench visual refresh: dual-theme semantic tokens, silkscreen card badges, segmented scene controls, clearer action hierarchy and state feedback, responsive navigation and search, dialog/report typography, empty-state guidance, and accessibility, reduced-motion and touch-target improvements. No functional or catalog changes from 1.9.0.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v1.9.1/docs/INSTALL.md)
+
 # v1.9.0 · Windows
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

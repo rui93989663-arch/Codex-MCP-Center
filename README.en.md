@@ -12,13 +12,13 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-After release, v1.5.x–v1.8.x can update directly. For manual setup verify `Codex-MCP-Center-v1.9.0-Windows.zip`, extract to `center-190` and restart to open **MCP 管理中心 v1.9.0**.
+After release, v1.5.x–v1.9.x can update directly. For manual setup verify `Codex-MCP-Center-v1.9.1-Windows.zip`, extract to `center-191` and restart to open **MCP 管理中心 v1.9.1**.
 
 Checks prefer the installed Python `mcp` SDK (first page). Only import failure selects built-in dependency-free stdio discovery (initialize, initialized notification and tools/list, up to 20 pages or 2000 tools). No tools are called. Verify remote HTTPS in Codex. Budgets exclude unmeasured services and estimate declaration size, not conversation usage.
 
 Open 变更与报告 for changes and trends. Each successful check adds a sample. The installation root holds `journal.jsonl` and optional Markdown exports under `reports/`, separate from global configuration. Neither stores secrets, arguments, URLs, environment values or tool names. Undo remains single-step.
 
-**v1.9.0** · For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+**v1.9.1** · v1.9.1 refreshes the interface as a Silkscreen Workbench: dual-theme semantic tokens, silkscreen card badges, segmented scene controls, clearer action hierarchy and state feedback, responsive navigation and search, dialog/report typography, empty-state guidance, and accessibility, reduced-motion and touch-target improvements. No functional or catalog changes from 1.9.0. For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
 
 Choose files or paste filenames under 识别工程. Review global changes and hardware/COM conflict warnings in 一键切换环境 and restart after confirming. 全量体检 and manual checks start enabled services, record startup latency (ms) and estimate tool declarations at four UTF-8 bytes per token (only retrieved pages when truncated), cached locally by config fingerprint. Missing `env_vars` names are flagged without reading secret values, and unreferenced `runtimes/` directories can be cleaned from the workbench.
 

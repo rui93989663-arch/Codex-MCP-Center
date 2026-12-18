@@ -1,54 +1,222 @@
 <!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#11141a">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#eef1f5">
 <style>
-*{box-sizing:border-box}body{color-scheme:dark;--bg:#171819;--panel:#212225;--line:#36383e;--fg:#f2f3f6;--dim:#a4a9b4;--accent:#91b9ff;background:var(--bg);color:var(--fg);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;margin:0}
-@media(prefers-color-scheme:light){body{color-scheme:light;--bg:#fafafa;--panel:white;--fg:#20232b;--line:#dedfe5;--dim:#616876;--accent:#255fcc}}
-main{max-width:1460px;margin:auto;padding:36px 4% 130px}header,nav,footer,.row,.chips{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,footer{justify-content:space-between}h1{font-size:26px;margin:0;letter-spacing:-.6px}small,p,#note{color:var(--dim)}small{font-size:12px}p{margin:8px 0 16px}button,input{font:inherit;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:9px;padding:7px 14px}button{cursor:pointer}button:hover,button.sel{color:var(--accent);border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}.primary{background:#3366cf;color:white;border-color:transparent}.primary:hover{color:white;background:#4478dd}
-nav{margin:27px 0 16px;border-bottom:1px solid var(--line);padding-bottom:15px}input{margin-left:auto;width:min(100%,340px)}.chips button{font-size:13px;border-radius:20px;padding:4px 13px}#grid{display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}article,dialog{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}article{max-width:660px}article footer{margin-top:auto}b{font-size:16px}i{font:700 17px/44px 'Segoe UI';width:44px;text-align:center;border-radius:12px;background:color-mix(in srgb,currentColor 13%,transparent);color:var(--accent);flex-shrink:0}.row div{flex:1;min-width:0}.ok{color:#28b589}#note{margin:17px 0;min-height:23px}dialog{display:none;width:min(440px,93%);color:inherit}dialog[open]{display:block}dialog::backdrop{background:#0008}#detail{white-space:pre-wrap}article button{font-size:13px;padding:5px 11px}output{color:var(--accent);font-size:13px}
-i{display:grid;place-items:center;height:44px}article{transition:border-color .15s}article:hover{border-color:var(--accent)}
-#info{width:min(550px,94%);padding:28px;max-height:85vh;overflow:auto}#info b{font-size:20px}#info h3{font-size:14px;margin:22px 0 6px}#info a{color:var(--accent)}#info code{display:block;padding:12px;background:var(--bg);border-radius:9px}
-select{font:inherit;background:var(--panel);color:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:9px}
-.star{color:#e3ae49;font-variant-numeric:tabular-nums}.meta{margin-bottom:14px}
-@media(prefers-color-scheme:light){.star{color:#966300}i{filter:brightness(.74)}}
-.profile{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-.fav{padding:2px 6px;border:0;font-size:20px;color:var(--dim)}
-.fav.saved{color:#e3ae49}
-article{padding:17px;gap:4px;content-visibility:auto;contain-intrinsic-size:auto 210px}
-article:hover{box-shadow:0 5px 20px #0001}
-article footer small{font-size:11px}article .row{gap:6px}
-article p{margin:7px 0}.meta{margin-bottom:6px}
-i{position:relative}
-i em{position:absolute;right:-4px;bottom:-5px;font:700 9px/14px system-ui;border-radius:4px;background:var(--panel);padding:0 3px;border:1px solid currentColor}
+:root{
+ color-scheme:dark;
+ --bg:#11141a;--surface:#181c24;--surface-2:#1f2430;--surface-3:#262c3a;
+ --line:#313948;--line-strong:#707e94;--ink:#e8ecf3;--ink-2:#b2bdcd;--ink-3:#96a3b6;
+ --accent:#8ab5ff;--accent-soft:#1c2a44;--accent-fill:#3e6bc7;--accent-fill-hover:#4571c9;--on-accent:#fff;
+ --ok:#4cc59a;--ok-soft:#13291f;--warn:#e3af59;--warn-soft:#2a2113;
+ --danger:#ef8878;--danger-soft:#2d1816;--star:#e0b155;
+ --cat-mech:#ff988a;--cat-eda:#5dbfdf;--cat-emb:#46c6a1;--cat-sys:#b6a0f5;
+ --focus:#9dbcff;--shadow-1:0 10px 24px -14px #000c;--scrim:#05070ab8;
+}
+@media (prefers-color-scheme:light){
+ :root{
+  color-scheme:light;
+  --bg:#eef1f5;--surface:#fff;--surface-2:#f5f7fa;--surface-3:#eaeef4;
+  --line:#d5dce6;--line-strong:#7c8798;--ink:#161b23;--ink-2:#465162;--ink-3:#586477;
+  --accent:#194fa9;--accent-soft:#e5eefc;--accent-fill:#2359bb;--accent-fill-hover:#1a4ba4;--on-accent:#fff;
+  --ok:#096747;--ok-soft:#e2f4ec;--warn:#805200;--warn-soft:#fbf1dc;
+  --danger:#ab3323;--danger-soft:#fbe8e4;--star:#805200;
+  --cat-mech:#a73529;--cat-eda:#095e79;--cat-emb:#086446;--cat-sys:#5c40af;
+  --focus:#194fa9;--shadow-1:0 8px 20px -14px #10182840;--scrim:#1016216b;
+ }
+}
+html{
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;
+ --r-ctl:6px;--r-card:10px;--r-dlg:14px;--r-pill:999px;
+ --font-ui:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+ --font-mono:"Cascadia Mono",Consolas,"Courier New",monospace;
+ --fs-xs:.75rem;--fs-sm:.8125rem;--fs-md:.875rem;--fs-lg:1.0625rem;--fs-xl:1.375rem;
+ --dur-1:120ms;--dur-3:240ms;--ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/1.55 var(--font-ui);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+main{max-width:1200px;margin:auto;padding:clamp(14px,2.2vw,28px) clamp(12px,2.4vw,28px) 96px}
+header,nav,footer,.row,.chips{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1,h2,h3,b{margin:0;font-weight:600;text-wrap:balance;line-height:1.35}
+p,small{color:var(--ink-2)}
+p{margin:var(--s2) 0 var(--s4)}
+small{font-size:var(--fs-xs)}
+button,input,select,textarea{max-width:100%;min-width:0;min-height:34px;padding:5px 11px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;touch-action:manipulation}
+button{cursor:pointer}
+button.primary{color:var(--on-accent);background:var(--accent-fill);border-color:transparent}
+button.ghost{color:var(--accent);background:transparent;border-color:transparent}
+button:disabled{cursor:not-allowed;color:var(--ink-3);background:var(--surface);border:1px dashed var(--line-strong)}
+a{color:var(--accent);text-underline-offset:3px;touch-action:manipulation}
+
+.skip{position:fixed;top:8px;left:8px;z-index:4;padding:var(--s2);background:var(--surface);transform:translateY(-160%)}
+.skip:focus{transform:none}
+h1{font-size:var(--fs-xl);letter-spacing:-.02em}
+.ver{display:inline-block;vertical-align:middle;letter-spacing:0;font:var(--fs-xs)/1.55 var(--font-mono);padding:0 var(--s2);border:1px solid var(--line-strong);border-radius:var(--r-pill)}
+#summary{display:block;margin-top:var(--s1)}
+nav{margin:var(--s5) 0 var(--s3);padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
+#tabs{gap:var(--s1)}
+#tabs button,.scenes button{padding-inline:10px;color:var(--ink-2);background:transparent;border-color:transparent}
+#tabs .workbench{color:var(--accent);background:var(--accent-soft)}
+#tabs .workbench::before,output::before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 7px 2px 0}
+#tabs .sel{color:var(--ink);font-weight:600;background:var(--surface-2);box-shadow:inset 0 -2px var(--accent)}
+.search{position:relative;flex:1 1 230px;max-width:340px;margin-left:auto;min-width:0}
+.search svg{position:absolute;top:50%;left:11px;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+#q{width:100%;min-height:36px;padding-left:36px}
+::placeholder{color:var(--ink-3);opacity:1}
+.toolbar{margin-bottom:var(--s3)}
+#count{color:var(--ink-3)}
+.chips button{border-radius:var(--r-pill);background:transparent;color:var(--ink-2)}
+.chips .sel{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 #cats select{margin-left:auto}
-#installBox{position:sticky;top:8px;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0 18px;box-shadow:0 5px 20px #0002;overflow-wrap:anywhere}
-#installBox footer{gap:6px}#installBox progress{display:block;width:100%;height:9px;accent-color:var(--accent);margin:9px 0}
-#installBox[data-state="failed"]{border-color:#df775a}#installBox[data-state="done"] progress{accent-color:#28b589}
-#installBox small{font-variant-numeric:tabular-nums}
-#bench{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
-#bench h2{font-size:18px;margin:0}#bench p{margin:6px 0 14px}
-#bench .checks{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
-#bench button{font-size:13px}.hint{color:var(--accent);font-size:13px;margin-bottom:10px}
-.caution{color:var(--fg);border-left:3px solid #d59836;padding-left:9px;margin-bottom:10px}
-#tabs .workbench{border-color:var(--accent);color:var(--accent)}
-#tabs .workbench::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin:0 8px 2px 0}
-#tabs .workbench.sel{background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
-.benchTools{margin:16px 0;padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
-.benchTools footer{margin-top:8px}.benchTools small{display:block;margin-top:6px}
-#body label{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
-#body label input{width:auto;margin:0;accent-color:var(--accent)}
-#body textarea{display:block;width:100%;min-height:88px;background:var(--bg);color:inherit;border:1px solid var(--line);padding:10px;border-radius:8px;margin:12px 0}
+@media (max-width:1000px){
+ .search{flex-basis:100%;max-width:none}
+}
+@media (max-width:640px){
+ main{padding:var(--s3) var(--s3) 96px}
+}
+@media (max-width:420px){
+ h1{font-size:1.25rem}
+ header .row{width:100%}
+ header button{flex:1 1 auto;padding-inline:6px}
+ #tabs button{padding-inline:7px}
+}
+
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--s3)}
+article,#bench{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card)}
+article{display:flex;flex-direction:column;gap:6px;padding:14px 14px var(--s3);content-visibility:auto;contain-intrinsic-size:auto 212px}
+article:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+article>.row:first-child{flex-wrap:nowrap;gap:10px}
+article .row>div{min-width:0;flex:1}
+article b,article p{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+article b{font-size:var(--fs-lg);-webkit-line-clamp:2}
+.sid{color:var(--ink-3);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+i{flex:none;display:grid;place-items:center;position:relative;width:40px;height:40px;border-radius:var(--r-card);
+ background:color-mix(in srgb,currentColor 14%,var(--surface));border:1px solid color-mix(in srgb,currentColor 30%,var(--surface))}
+i:has(em) svg{width:22px;align-self:start;margin-top:1px}
+i em{position:absolute;right:-4px;bottom:-5px;font:600 var(--fs-xs)/1.15 var(--font-mono);background:var(--surface);border:1px solid;border-radius:4px;padding:0 3px}
+.badge,.tag,.checks small{border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r-pill);padding:2px 7px;white-space:nowrap}
+.ok,.checks .ok{color:var(--ok);background:var(--ok-soft);border-color:color-mix(in srgb,currentColor 30%,var(--surface))}
+article button{font-size:var(--fs-sm);min-height:32px;padding:4px 10px}
+.fav{padding:0;width:32px;height:32px;flex:none;font-size:1.25rem;line-height:1;color:var(--ink-2);background:transparent;border-color:transparent}
+.star,.fav.saved:enabled{color:var(--star)}
+article p{margin:var(--s2) 0;text-wrap:pretty;-webkit-line-clamp:3}
+output,.hint,.meta{font-size:var(--fs-xs);color:var(--ink-2)}
+output:empty{display:none}
+output::before{background:var(--ink-3)}
+.meta small:not(.star){color:var(--ink-3)}
+.hint,.caution{padding-left:var(--s2);border-left:2px solid var(--accent)}
+.caution{color:var(--ink);border-color:var(--warn)}
+article footer{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+article footer .row{margin-left:auto}
+@media (max-width:640px){
+ article,#bench{padding:var(--s3)}
+ #grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:420px){
+ i{width:36px;height:36px}
+ i:has(em) svg{height:21px}
+ article button:not(.fav){font-size:var(--fs-xs)}
+ article>.row:first-child{gap:var(--s2)}
+}
+
+#note{margin:var(--s3) 0;min-height:20px;font-size:var(--fs-xs);color:var(--ink-3)}
+#note[data-has="1"]{border-left:2px solid var(--accent);padding-left:var(--s2);color:var(--ink)}
+#installBox{--progress:var(--accent);position:sticky;top:8px;z-index:3;margin:var(--s3) 0;padding:var(--s2) var(--s3);background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--progress);border-radius:var(--r-card);box-shadow:var(--shadow-1)}
+#installBox[data-state="done"]{--progress:var(--ok)}
+#installBox[data-state="failed"]{--progress:var(--danger);background:var(--danger-soft)}
+#installBox[data-state="failed"] #installPhase{color:var(--danger)}
+#installBox footer{flex-wrap:nowrap;font-size:var(--fs-sm)}
+#installTitle,#installPhase,#installDetail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Narrow panels keep the installation result at the end of the title. */
+#installTitle{direction:rtl;text-align:left;unicode-bidi:isolate}
+#installTime{font-family:var(--font-mono);flex:none;white-space:nowrap;max-width:56%;overflow:hidden;text-overflow:ellipsis}
+#installDetail{flex:1 1 30%;text-align:right}
+#installDetail:empty{display:none}
+#dismiss{flex:none;padding-inline:6px}
+#installBar{display:block;appearance:none;width:100%;height:6px;margin:6px 0;background:var(--surface-3);border:none;border-radius:var(--r-pill);overflow:hidden;accent-color:var(--progress)}
+#installBar::-webkit-progress-bar{background:transparent}
+#installBar::-webkit-progress-value{background:var(--progress);border-radius:inherit}
+#installBar:not([value]){background:linear-gradient(90deg,transparent,var(--accent),transparent) center/40% 100% no-repeat var(--surface-3);animation:slide 1.4s linear infinite}
+@keyframes slide{from{background-position:-66% 0}to{background-position:166% 0}}
+#installBox:not([hidden])~* :focus-visible,#installBox:not([hidden])~#grid{scroll-margin-top:120px}
+button{transition:transform var(--dur-1) var(--ease-out),background-color 150ms,border-color 150ms,color 150ms}
+button:enabled:active:not(:focus-visible){transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){
+ button:enabled:hover,#tabs button:hover,.scenes button:hover{background:var(--surface-3);border-color:var(--ink-3);color:var(--ink)}
+ button.primary:enabled:hover{background:var(--accent-fill-hover);color:var(--on-accent);border-color:transparent}
+ a:hover{text-decoration-thickness:2px}
+}
+dialog[open]{transform-origin:center;animation:dlg var(--dur-3) var(--ease-out)}
+dialog::backdrop{background:var(--scrim);animation:fade var(--dur-3) var(--ease-out)}
+@keyframes dlg{from{opacity:0;transform:translateY(6px) scale(.98)}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+ button{transition-property:color,border-color,background-color}
+ button:enabled:active:not(:focus-visible){transform:none}
+ dialog[open],dialog::backdrop{animation:fade var(--dur-1)}
+ #installBar:not([value]){animation:none}
+}
+
+#bench{margin-bottom:var(--s4);padding:clamp(12px,2vw,18px)}
+.benchHead h2{font-size:1.125rem}
+.benchTip{margin-top:6px}
+.scenes{gap:var(--s1);padding:3px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface-2)}
+.scenes .sel{color:var(--ink);background:var(--surface);border-color:var(--line-strong);box-shadow:var(--shadow-1);font-weight:600}
+.benchTools{margin:var(--s4) 0;padding:var(--s3);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-card)}
+.toolsBar small{flex:1 1 175px}
+.benchTools>small{display:block;margin-top:var(--s2)}
+.readout{justify-content:flex-start;margin-top:var(--s3);color:var(--ink-2);font-size:var(--fs-sm)}
+.readout strong{color:var(--ink)}
+.checks,.retry{padding-top:var(--s3);border-top:1px solid var(--line)}
+.checks strong{width:100%}
+.checks small:not(.ok){color:var(--warn);background:var(--warn-soft)}
+.checks+p{font-size:var(--fs-xs);margin-bottom:0}
+.retry{margin-top:var(--s3)}
+dialog{max-height:86vh;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r-dlg);box-shadow:var(--shadow-1);padding:var(--s5);max-width:calc(100% - 24px)}
+#modal{width:420px}
+#info{width:560px;max-height:min(86vh,760px);padding:var(--s6) var(--s6) var(--s5)}
+#heading{font-size:var(--fs-lg)}
+#detail{white-space:pre-wrap}
+dialog p{font-size:.84375rem;line-height:1.65}
+dialog footer{justify-content:flex-end}
+dialog :focus-visible{outline-offset:1px}
+#body b,#body h2{font-size:1.1875rem}
+#body h3{font-size:var(--fs-sm);color:var(--ink-2);margin:18px 0 6px}
+#body code,#body pre{display:block;padding:10px var(--s3);background:var(--bg);border:1px solid var(--line);border-radius:8px;font:.8125rem/1.6 var(--font-mono);overflow:auto}
+#body pre:empty{display:none}
+#body>footer{border-top:1px solid var(--line);margin-top:var(--s4);padding-top:var(--s3)}
+#body .profile{justify-content:space-between;background:var(--surface-2);border-radius:8px;padding:10px}
+#body label{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+#body label input{flex:none;margin:0;min-height:0;min-width:0;accent-color:var(--accent)}
+#body>input,#body textarea{width:100%}
+#body textarea{min-height:88px;margin:var(--s3) 0}
+#body>button:last-child{margin-top:var(--s3)}
+@media (max-width:420px){
+ #info,#modal{padding:var(--s4)}
+}
+@media (pointer:coarse){
+ button,input,select,#q,article button,#body label{min-height:44px;min-width:44px}
+ .fav{width:44px;height:44px}
+ .row.scenes,#tabs{gap:var(--s2)}
+}
+#grid>.empty{grid-column:1/-1;border:1px dashed var(--line-strong);border-radius:var(--r-card);padding:28px var(--s5);text-align:center;margin:0}
 </style>
-<main><header><div><h1>MCP 管理中心 <small style="color:var(--accent)">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
-<nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">＋ GitHub</button><input type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID" aria-label="搜索 MCP"></nav>
-<div class="row" style="margin-bottom:12px"><button id="community">社区目录与投稿</button><select id="kind" aria-label="部署类型"><option value="">全部部署方式</option><option value="auto">支持一键添加</option><option>Python</option><option>GitHub 源码</option><option>远程 HTTPS</option><option>npm</option><option>社区投稿</option></select><small id="count"></small></div>
+<main><a class="skip" href="#grid">跳到服务列表</a>
+<header><div><h1>MCP 管理中心 <small class="ver">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
+<nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">从 GitHub 添加</button>
+<label class="search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><input name="q" autocomplete="off" type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID…" aria-label="搜索 MCP"></label></nav>
+<div class="row toolbar"><button id="community">社区目录与投稿</button><select id="kind" aria-label="部署类型"><option value="">全部部署方式</option><option value="auto">支持一键添加</option><option>Python</option><option>GitHub 源码</option><option>远程 HTTPS</option><option>npm</option><option>社区投稿</option></select><small id="count"></small></div>
 <div class="chips" id="cats"></div><div id="note" role="status"></div>
 <section id="installBox" hidden aria-label="安装进度">
 <footer><strong id="installTitle"></strong><small id="installTime"></small></footer>
 <progress id="installBar" aria-label="已完成安装步骤"></progress>
-<footer><span id="installPhase" role="status"></span><small id="installDetail"></small><button id="dismiss">收起</button></footer>
+<footer><span id="installPhase" role="status"></span><small id="installDetail"></small><button class="ghost" id="dismiss">收起</button></footer>
 </section>
 <section id="bench" hidden aria-label="工程工作台"></section>
-<div id="grid"></div></main>
-<dialog id="modal"><b id="heading"></b><p id="detail"></p><footer><button id="cancel">取消</button><button class="primary" id="yes">确认</button></footer></dialog>
+<div id="grid" tabindex="-1"></div></main>
+<dialog id="modal" aria-labelledby="heading" aria-describedby="detail"><b id="heading"></b><p id="detail"></p><footer><button id="cancel" class="ghost">取消</button><button class="primary" id="yes">确认</button></footer></dialog>
 <dialog id="info" aria-label="服务详情"><div id="body"></div></dialog>
 <script>
 const paths={
@@ -76,7 +244,7 @@ const marks={
 }
 function symbol(row,r){
  const el=put(row,'i','')
- el.style.color=({'机械设计':'#f58072','电子设计':'#51b7db','嵌入式':'#36bd99','系统':'#b49bf1'})[r.cat]||'var(--accent)'
+ el.style.color=({'机械设计':'var(--cat-mech)','电子设计':'var(--cat-eda)','嵌入式':'var(--cat-emb)','系统':'var(--cat-sys)'})[r.cat]||'var(--accent)'
  const d=Object.hasOwn(marks,r.id)?marks[r.id]:({copper:paths.trace,cua_repl:paths.browser,codex_app:paths.layers})[r.id]||paths[r.icon]||paths.code
  el.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
 }
@@ -123,7 +291,8 @@ function identify(){
  put(box,'p','选择工程文件或小型工程目录。仅在页面内匹配文件名，不读取内容、不上传。多种结果由你选择。')
  const controls=put(box,'div','','row')
  const input=put(box,'textarea','')
- input.placeholder='也可以粘贴文件名或路径，每行一项，例如 board.ioc'
+ input.ariaLabel='工程文件名或路径';input.spellcheck=false
+ input.placeholder='也可以粘贴文件名或路径，每行一项，例如 board.ioc…'
  const result=put(box,'div','','row')
  function scan(names){
    result.replaceChildren()
@@ -266,13 +435,13 @@ function drawBench(rows){
  for(const [task,ids] of Object.entries(steps))for(const id of ids.split(' '))labels.set(id,task)
  const options=rows.filter(r=>labels.has(r.id)&&!r.community)
  const enabled=options.filter(r=>r.installed&&r.active).length
- const head=put(box,'footer','')
+ const head=put(box,'footer','','benchHead')
  put(head,'h2',scene)
  put(head,'small',options.length+' 个候选 · '+enabled+' 个已启用 · 仅浏览，不切换配置')
- put(box,'p',tip)
- const bar=put(box,'div','','row')
- for(const key of Object.keys(workflows))btn(bar,key,()=>{scene=key;recognition='';resetFilters();render()},scene===key?'sel':'')
- const tools=put(box,'section','','benchTools'),line=put(tools,'div','','row')
+ put(box,'p',tip,'benchTip')
+ const bar=put(box,'div','','row scenes')
+ for(const key of Object.keys(workflows))btn(bar,key,()=>{scene=key;recognition='';resetFilters();render()},scene===key?'sel':'').ariaPressed=String(scene===key)
+ const tools=put(box,'section','','benchTools'),line=put(tools,'div','','row toolsBar')
  btn(line,'识别工程',identify)
  btn(line,'一键切换环境',()=>switchScene(labels),'primary').disabled=!ready||busy
  const active=rows.filter(r=>r.installed&&r.active)
@@ -281,7 +450,7 @@ function drawBench(rows){
  if(data.orphans?.count)btn(line,'清理闲置环境 ('+data.orphans.count+' · '+formatSize(data.orphans.bytes)+')',()=>ask('clean',null,'清理闲置运行目录')).disabled=!ready||busy
  put(line,'small',recognition||'手动选择场景 · 仅确认切换后写入配置')
  const spare=active.filter(r=>r.editable&&known.has(r.id)&&!labels.has(r.id))
- const stats=put(tools,'footer','')
+ const stats=put(tools,'footer','','readout')
  put(stats,'strong','上下文优化 · '+active.length+' 项启用')
  put(stats,'span','工具声明'+budgetText()+' · 粗估，非实际对话用量；分页只计首批。')
  btn(line,'变更与报告',reports).disabled=!ready||busy
@@ -297,7 +466,7 @@ function drawBench(rows){
  put(box,'p','只检查安装工具是否存在，不验证版本、网络、设备、许可证或服务连接。安装新工具后请重启 Codex。')
  const retry=rows.filter(r=>!r.installed&&data.interrupted?.includes(r.id))
  if(retry.length){
-   const line=put(box,'div','','row')
+   const line=put(box,'div','','row retry')
    put(line,'strong','上次未完成 · 全部场景')
    for(const r of retry)btn(line,r.title+' · 查看',()=>details(r))
  }
@@ -377,20 +546,20 @@ function showInstall(r,s){
  box.hidden=false
  box.dataset.state=s.pending?'running':s.success?'done':'failed'
  $('dismiss').hidden=!!s.pending
- $('installTitle').textContent=r.title+' · '+(s.pending?'安装中':s.success?'安装完成':'安装未完成')
+ $('installTitle').title=$('installTitle').textContent=r.title+' · '+(s.pending?'安装中':s.success?'安装完成':'安装未完成')
  $('installTime').textContent=(total?'步骤 '+(s.step||0)+' / '+total+'　':'')+'已用 '+(s.elapsed||0)+' 秒'
  bar.max=total||1
  if(!total&&s.pending)bar.removeAttribute('value')
  else bar.value=s.success?bar.max:Math.max(0,(s.step||0)-1)
- $('installPhase').textContent=s.status
- $('installDetail').textContent=(s.detail||'')+(Number.isFinite(s.percent)?' '+s.percent+'%':'')
+ $('installPhase').title=$('installPhase').textContent=s.status||''
+ $('installDetail').title=$('installDetail').textContent=(s.detail||'')+(Number.isFinite(s.percent)?' '+s.percent+'%':'')
 }
 $('kind').onchange=()=>{kind=$('kind').value;render()}
 $('community').onclick=()=>{
  const panel=$('info'),box=$('body');box.replaceChildren()
  put(box,'b','社区目录与投稿')
  put(box,'p','填写你信任的公开 GitHub 目录仓库，例如 owner/repo。仅下载 main 分支的 community.json。页面打开期间每 5 分钟检查一次，不会自动安装。')
- const input=put(box,'input','');input.placeholder='owner/repo';input.value=data.channel||''
+ const input=put(box,'input','');input.ariaLabel='社区目录仓库';input.spellcheck=false;input.placeholder='owner/repo…';input.value=data.channel||''
  const bar=put(box,'footer','','profile')
  btn(bar,'关闭',()=>panel.close())
  btn(bar,'订阅并同步',()=>{const id=input.value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'');if(!id)return;panel.close();run('channel',{id})},'primary')
@@ -410,7 +579,8 @@ function libraryPanel(mode){
  put(box,'b',git?'从 GitHub 添加':'项目组合')
  put(box,'p',git?'粘贴公开 GitHub 仓库地址。优先匹配现有目录，否则联网检查根目录 package.json 和 npm 来源。仅支持已发布且有启动入口的 npm 项目，不执行仓库脚本。':'以项目名保存当前用户级启停状态。切换影响所有项目，不修改插件和系统服务。')
  const field=put(box,'input','')
- field.placeholder=git?'https://github.com/owner/repo':'组合名称，如 STM32 调试'
+ field.ariaLabel=git?'GitHub 仓库地址':'组合名称'
+ field.placeholder=git?'https://github.com/owner/repo…':'组合名称，如 STM32 调试…'
  field.maxLength=git?180:48
  const info=put(box,'p','')
  const bar=put(box,'footer','')
@@ -445,8 +615,9 @@ $('repo').onclick=()=>libraryPanel('lookup')
 $('profiles').onclick=()=>libraryPanel('profile')
 function render(msg=''){
  const rows=data.rows,installed=rows.filter(r=>r.installed)
- $('summary').textContent='已安装 '+installed.length+'   ·   已启用 '+installed.filter(r=>r.active).length+'   ·   用户配置 '+installed.filter(r=>r.origin==='用户配置').length+'   ·   客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)+' · 工具声明'+budgetText()
+ $('summary').textContent='已安装 '+installed.length+' · 已启用 '+installed.filter(r=>r.active).length+' · 用户配置 '+installed.filter(r=>r.origin==='用户配置').length+' · 客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)+' · 工具声明'+budgetText()
  $('undo').disabled=!data.undo||busy||!ready;$('reload').disabled=busy||!ready
+ $('note').dataset.has=msg||data.warn?'1':'0'
  $('note').textContent=msg||data.warn||(!ready?'正在连接 Codex…':tab==='精选市场'?'★ GitHub 仓库星数 · 2026-12-17 快照。手动配置项目请查看详情。':'启用状态来自配置，不代表连接成功。插件与客户端服务仅供查看。')
  for(const id of ['tabs','cats','grid'])$(id).replaceChildren()
  $('repo').disabled=$('profiles').disabled=busy||!ready
@@ -457,15 +628,15 @@ function render(msg=''){
  $('count').textContent='精选市场 · '+market.filter(r=>r.plan||r.package).length+' 项支持一键添加'
  const groups={'已安装':installed,'精选市场':market,'全部服务':rows,'我的收藏':rows.filter(r=>r.favorite)}
  const bench=drawBench(rows)
- for(const [k,v] of Object.entries(groups))btn($('tabs'),k+'  '+v.length,()=>{if(tab==='工程工作台')resetFilters();tab=k;cat='全部';render()},tab===k?'sel':'')
- btn($('tabs'),'工程工作台',()=>{tab='工程工作台';resetFilters();render()},tab==='工程工作台'?'workbench sel':'workbench')
+ for(const [k,v] of Object.entries(groups))btn($('tabs'),k+'  '+v.length,()=>{if(tab==='工程工作台')resetFilters();tab=k;cat='全部';render()},tab===k?'sel':'').ariaPressed=String(tab===k)
+ btn($('tabs'),'工程工作台',()=>{tab='工程工作台';resetFilters();render()},tab==='工程工作台'?'workbench sel':'workbench').ariaPressed=String(tab==='工程工作台')
  if(bench.options){
    groups[tab]=bench.options.sort((a,b)=>Number(b.installed)-Number(a.installed)||(b.stars||0)-(a.stars||0))
    if(!msg&&!data.warn)$('note').textContent='同一任务可选一个服务。查看详情不会安装或启动它。'
  }
- for(const c of new Set(['全部',...groups[tab].map(x=>x.cat)]))btn($('cats'),c,()=>{cat=c;render()},c===cat?'sel':'')
+ for(const c of new Set(['全部',...groups[tab].map(x=>x.cat)]))btn($('cats'),c,()=>{cat=c;render()},c===cat?'sel':'').ariaPressed=String(c===cat)
  if(tab==='精选市场'){
- const sort=put($('cats'),'select','');sort.title='排序方式'
+ const sort=put($('cats'),'select','');sort.ariaLabel=sort.title='排序方式'
  for(const mode of ['方向优先','星数从高到低'])put(sort,'option',mode).selected=mode===sortMode
  sort.onchange=()=>{sortMode=sort.value;render()}
  }
@@ -476,11 +647,12 @@ function render(msg=''){
  if(cat!=='全部'&&cat!==r.cat||!hay.includes(query)&&!(query==='sw'&&hay.includes('solidworks')))continue
  const card=put($('grid'),'article',''),row=put(card,'div','','row')
  symbol(row,r)
- if(r.repo)put(row.children[0],'em',({solidworks:'SW','easyeda-pro':'EDA',stm32cubemx:'MX',platformio:'PIO',github:'GH'})[r.id]||r.title.replace(/[^a-z0-9]/ig,'').slice(0,3).toUpperCase())
- const title=put(row,'div','');put(title,'b',r.title);put(title,'div',r.id).style.color='var(--dim)'
- put(row,'small',!r.installed?typeOf(r):r.active?'● 已启用':'○ 已停用',r.active?'ok':'')
+ if(r.repo)put(row.children[0],'em',({solidworks:'SW','easyeda-pro':'EDA',stm32cubemx:'MX',platformio:'PIO',github:'GH'})[r.id]||r.title.replace(/[^a-z0-9]/ig,'').slice(0,3).toUpperCase()).ariaHidden='true'
+ const title=put(row,'div','');put(title,'b',r.title).title=r.title;put(title,'div',r.id,'sid').title=r.id
+ put(row,'small',!r.installed?typeOf(r):r.active?'● 已启用':'○ 已停用',!r.installed?'tag':r.active?'badge ok':'badge')
  const fav=btn(row,r.favorite?'★':'☆',()=>run('favorite',r),r.favorite?'fav saved':'fav')
  fav.title=r.favorite?'取消收藏':'收藏';fav.disabled=busy||!ready
+ fav.ariaLabel=r.title+'：'+fav.title
  put(card,'p',r.desc);put(card,'output',tests.get(r.id)||'')
  if(bench.labels)put(card,'div',bench.labels.get(r.id),'hint')
  if(r.missing_env?.length)put(card,'small','缺少环境变量：'+r.missing_env.join('、'),'caution')
@@ -494,9 +666,15 @@ function render(msg=''){
  if(!r.installed){if(r.package)act('添加','add','primary');else if(r.plan)act('部署','deploy','primary')}
  else if(r.editable){if(r.test&&r.active)act('检测','test');act(r.active?'停用':'启用',r.active?'off':'on',r.active?'':'primary')}
  else put(actions,'small','只读')
- btn(actions,'详情',()=>details(r))
+ btn(actions,'详情',()=>details(r),'ghost')
  }
- if(!$('grid').childElementCount)put($('grid'),'p','没有匹配的服务，请更换关键词或分类。')
+ if(!$('grid').childElementCount){
+   const message=query||kind||cat!=='全部'?'没有匹配的服务。换一个关键词，或清空分类与部署方式筛选。':
+     tab==='已安装'?'还没有已安装的服务。打开「精选市场」添加一个，或点「刷新」读取本机配置。':
+     tab==='我的收藏'?'还没有收藏的服务。点卡片右上角 ☆ 收藏后会出现在这里。':
+     '目录为空。可在「社区目录与投稿」订阅公开目录，或点「刷新」。'
+   put($('grid'),'p',message,'empty')
+ }
 }
 
 function ask(op,r,name){
