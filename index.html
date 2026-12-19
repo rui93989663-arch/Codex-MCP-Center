@@ -91,8 +91,10 @@ h1{font-size:var(--fs-xl);letter-spacing:-.02em;display:flex;align-items:center;
 .ver{display:inline-block;vertical-align:middle;letter-spacing:0;font:600 var(--fs-xs)/1.5 var(--font-mono);padding:0 var(--s2);border:1px solid var(--line-strong);border-radius:var(--r-pill);color:var(--accent);background:var(--accent-soft)}
 #summary{display:block;margin-top:var(--s1);color:var(--ink-3)}
 .head-util{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
-.cmd-btn{display:inline-flex;align-items:center;gap:8px;padding-inline:10px;background:var(--surface);border-color:var(--line-strong);color:var(--ink-2);box-shadow:var(--edge-hi)}
+.cmd-btn,.eco-btn{display:inline-flex;align-items:center;gap:8px;padding-inline:10px;background:var(--surface);border-color:var(--line-strong);color:var(--ink-2);box-shadow:var(--edge-hi)}
 .cmd-btn svg{flex:none;color:var(--accent)}
+.eco-btn{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--surface))}
+.eco-btn svg{flex:none;color:var(--accent)}
 .seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--surface)}
 .seg button{min-height:28px;padding:3px 8px;border:1px solid transparent;border-radius:var(--r-sm);background:transparent;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .seg button.sel{color:var(--ink);background:var(--surface-2);border-color:var(--line-strong);box-shadow:var(--edge-hi);font-weight:600}
@@ -155,8 +157,8 @@ nav{position:sticky;top:0;z-index:2;margin:var(--s3) 0 var(--s3);padding:var(--s
 }
 @media (max-width:420px){
  h1{font-size:1.1875rem}
- .cmd-lbl,.cmd-btn kbd,.search-kbd{display:none}
- .cmd-btn{padding:0;width:34px;justify-content:center}
+ .cmd-lbl,.cmd-btn kbd,.eco-lbl,.search-kbd{display:none}
+ .cmd-btn,.eco-btn{padding:0;width:34px;justify-content:center}
  .head-bar .head-actions{width:100%;margin-left:0}
  .head-actions button{flex:1 1 auto;padding-inline:6px}
  #tabs button{padding-inline:7px}
@@ -319,6 +321,57 @@ dialog :focus-visible{outline-offset:1px}
 .pal-foot{display:flex;align-items:center;justify-content:flex-start;gap:var(--s4);padding:8px var(--s4);border-top:1px solid var(--line);background:var(--surface-2);font-size:var(--fs-xs);color:var(--ink-3)}
 .pal-foot span{display:inline-flex;align-items:center;gap:4px}
 
+.eco{width:min(1120px,calc(100vw - 20px));max-width:calc(100vw - 20px);height:min(88vh,900px);height:min(88dvh,900px);max-height:92vh;max-height:92dvh;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.eco:not([open]){display:none}
+.eco-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;padding:12px var(--s5);background:var(--surface);border-bottom:1px solid var(--line)}
+.eco-bar-title{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.eco-bar-title b{font-size:var(--fs-lg)}
+.eco-bar-acts{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+#ecoMeta{font-size:var(--fs-xs);color:var(--ink-3);font-family:var(--font-mono)}
+#ecoClose{min-height:28px;width:30px;padding:0;color:var(--ink-2)}
+.eco-tabs{display:flex;align-items:center;gap:var(--s1);flex-wrap:wrap;padding:8px var(--s5);background:var(--surface-2);border-bottom:1px solid var(--line)}
+.eco-tabs button{padding:5px 11px;min-height:30px;border-color:transparent;background:transparent;color:var(--ink-2)}
+.eco-tabs button.sel{color:var(--ink);font-weight:600;background:var(--surface);border-color:var(--line-strong);box-shadow:inset 0 -2px var(--accent),var(--edge-hi)}
+#ecoStatus{padding:6px var(--s5);font-size:var(--fs-xs);color:var(--ink-2);background:var(--surface);border-bottom:1px solid var(--line)}
+#ecoStatus:empty{display:none}
+.eco-body{flex:1;overflow:auto;padding:var(--s4) var(--s5) var(--s6);background-color:var(--bg);background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);background-size:24px 24px}
+.eco-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--s2);margin-bottom:var(--s4)}
+.eco-kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:10px 12px;box-shadow:var(--edge-hi);min-width:0}
+.eco-kpi small{display:block;color:var(--ink-3)}
+.eco-kpi strong{display:block;margin-top:2px;font:600 var(--fs-lg)/1.3 var(--font-mono);color:var(--ink)}
+.eco-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:var(--s3)}
+.eco-card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;box-shadow:var(--edge-hi);display:flex;flex-direction:column;gap:8px}
+.eco-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.eco-card-head strong{font-size:var(--fs-md);color:var(--ink)}
+.eco-path{font:500 var(--fs-xs)/1.35 var(--font-mono);color:var(--ink-3);word-break:break-all}
+.eco-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.eco-kv-item{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;min-width:0}
+.eco-kv-item small{display:block;color:var(--ink-3)}
+.eco-kv-item span{font:600 var(--fs-sm)/1.3 var(--font-mono);color:var(--ink)}
+.eco-pills{display:flex;flex-wrap:wrap;gap:5px}
+.eco-sec{margin-bottom:var(--s4);display:flex;flex-direction:column;gap:var(--s2)}
+.eco-sec h3{font-size:var(--fs-sm);color:var(--ink);margin:0}
+.eco-sec .row .sel{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.eco-list{display:flex;flex-direction:column;gap:var(--s2)}
+.eco-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.eco-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.eco-sync{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
+.eco-sync select{min-height:30px;padding:3px 8px;font-size:var(--fs-xs)}
+.eco-sync button{min-height:30px;padding:3px 10px;font-size:var(--fs-xs)}
+.eco-stack{display:flex;height:8px;border-radius:var(--r-pill);overflow:hidden;background:var(--surface-3);border:1px solid var(--line)}
+.eco-seg-rules{background:var(--accent-2);height:100%}
+.eco-seg-skills{background:var(--accent);height:100%}
+.eco-seg-mcp{background:var(--ok);height:100%}
+.eco-pre{display:block;padding:10px var(--s3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl);font:.8125rem/1.55 var(--font-mono);overflow:auto;white-space:pre-wrap;margin:var(--s2) 0 0;max-height:260px}
+.eco-pre:empty{display:none}
+.eco-check{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer;min-width:0}
+.eco-check input{flex:none;margin:3px 0 0;min-height:0;min-width:0;accent-color:var(--accent)}
+.eco-check-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+@media (max-width:640px){
+ .eco{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;border-radius:0;border:none}
+ .eco-bar,.eco-tabs,#ecoStatus,.eco-body{padding-inline:var(--s3)}
+}
+
 .toasts{position:fixed;right:16px;bottom:16px;z-index:7;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 32px));pointer-events:none}
 .toast{pointer-events:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-left:3px solid var(--accent);border-radius:var(--r-ctl);padding:8px 12px;font-size:var(--fs-xs);box-shadow:var(--shadow-1)}
 
@@ -346,6 +399,7 @@ dialog :focus-visible{outline-offset:1px}
  </div>
  <div class="head-util">
   <button id="cmdBtn" class="cmd-btn" aria-label="打开指令台"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><span class="cmd-lbl">指令台</span><kbd>Ctrl K</kbd></button>
+  <button id="ecoBtn" class="eco-btn" aria-label="打开 Agent 生态中枢"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3V9M12 15V21M3 12H9M15 12H21"/></svg><span class="eco-lbl">生态中枢</span></button>
   <div id="themeSwitch" class="seg" role="group" aria-label="外观主题"></div>
  </div>
 </div>
@@ -369,6 +423,7 @@ dialog :focus-visible{outline-offset:1px}
 <dialog id="modal" aria-labelledby="heading" aria-describedby="detail"><b id="heading"></b><p id="detail"></p><footer><button id="cancel" class="ghost">取消</button><button class="primary" id="yes">确认</button></footer></dialog>
 <dialog id="info" aria-label="服务详情"><div class="sheet-bar"><span class="sheet-title" id="infoTitle">详情</span><button id="infoClose" class="ghost" aria-label="关闭面板">✕</button></div><div id="body"></div></dialog>
 <dialog id="palette" class="palette" aria-label="指令台"><div class="pal-head"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><input id="paletteQ" type="search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" aria-label="搜索指令或服务" placeholder="搜索服务、视图、场景、面板或设置…"><kbd>Esc</kbd></div><div id="paletteList" class="pal-list" role="listbox" aria-label="指令结果"></div><footer class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></footer></dialog>
+<dialog id="eco" class="eco" aria-label="Agent 生态中枢"><div class="eco-bar"><div class="eco-bar-title"><b>Agent 生态中枢</b><span id="ecoMeta">多 Agent 只读扫描与安全互通</span></div><div class="eco-bar-acts"><button id="ecoRefresh">↻ 重新扫描</button><button id="ecoClose" class="ghost" aria-label="关闭生态中枢">✕</button></div></div><div id="ecoTabs" class="eco-tabs" role="tablist" aria-label="生态中枢视图"></div><div id="ecoStatus" role="status"></div><div id="ecoBody" class="eco-body"></div></dialog>
 <div id="toasts" class="toasts" role="region" aria-live="polite" aria-label="通知"></div>
 <script>
 const STORE_THEME='mcp-center:v1:theme',STORE_DENSITY='mcp-center:v1:density'
@@ -1229,6 +1284,15 @@ function buildPaletteItems(raw){
  ].map(x=>({...x,group:'面板',disabled:x.needReady&&!!guardReason,tag:x.needReady&&guardReason?guardReason:'面板'}))
   .filter(x=>fuzzyScore(q,x.title+' '+x.sub)>0)
  if(panelAll.length)groups.push(['面板',panelAll])
+ const ecoAll=[
+  {title:'生态中枢：概览',sub:'ecosystem overview · Codex / Antigravity / Claude / DSH',tab:'overview'},
+  {title:'生态中枢：技能中心',sub:'ecosystem skills · 覆盖矩阵、漂移检测与安全同步',tab:'skills'},
+  {title:'生态中枢：规则与 Hooks',sub:'ecosystem rules hooks · AGENTS.md / CLAUDE.md / 隐私红线',tab:'rules'},
+  {title:'生态中枢：上下文总账',sub:'ecosystem ledger · 规则 / 技能 / MCP 三维粗估',tab:'ledger'},
+  {title:'生态中枢：MCP 互通',sub:'ecosystem mcp · Claude / DSH 无密钥导出与安全导入',tab:'mcp'}
+ ].map(x=>({group:'生态中枢',title:x.title,sub:x.sub,disabled:!!guardReason,tag:guardReason||'生态',run:()=>openEco(x.tab)}))
+  .filter(x=>fuzzyScore(q,x.title+' '+x.sub)>0)
+ if(ecoAll.length)groups.push(['生态中枢',ecoAll])
  const prefAll=[
   {title:'外观主题：跟随系统',sub:'theme system',tag:themePref==='system'?'当前':'主题',run:()=>applyTheme('system',true)},
   {title:'外观主题：浅色',sub:'theme light',tag:themePref==='light'?'当前':'主题',run:()=>applyTheme('light',true)},
@@ -1290,7 +1354,7 @@ function syncPaletteActive(){
  }
 }
 function openPalette(){
- if($('modal').open||$('info').open)return
+ if($('modal').open||$('info').open||$('eco')?.open)return
  const pal=$('palette'),input=$('paletteQ');if(!pal||!input)return
  input.value='';palIndex=0
  renderPalette()
@@ -1298,6 +1362,332 @@ function openPalette(){
  input.focus?.()
 }
 function closePalette(){const pal=$('palette');if(pal?.open)pal.close()}
+const ECO_TABS=[['overview','概览'],['skills','技能'],['rules','规则与 Hooks'],['ledger','上下文总账'],['mcp','MCP 互通']]
+const ECO_NAMES={codex:'Codex',antigravity:'Antigravity',claude:'Claude Code',dsh:'DeepSeek Harness',agents:'共享 ~/.agents'}
+const ECO_ROOTS={codex:'~/.codex',antigravity:'~/.gemini/config',claude:'~/.claude',dsh:'~/.dsh',agents:'~/.agents'}
+let ecoTab='overview',ecoData=null,ecoLoading=false,ecoMcpSource='claude',ecoExportText='',ecoExportMeta=''
+function confirmEcoModal({title,detail,tone='default',onConfirm}){
+ $('modal').dataset.tone=tone
+ $('heading').textContent=title
+ $('detail').textContent=detail
+ $('yes').onclick=()=>{$('modal').close();onConfirm()}
+ $('modal').showModal()
+}
+function setEcoStatus(msg=''){const el=$('ecoStatus');if(el)el.textContent=msg}
+function renderEcoTabs(){
+ const bar=$('ecoTabs');if(!bar)return
+ bar.replaceChildren()
+ for(const [key,label] of ECO_TABS){
+  const b=btn(bar,label,()=>{ecoTab=key;renderEco()},ecoTab===key?'sel':'')
+  b.setAttribute?.('role','tab')
+  b.setAttribute?.('aria-selected',String(ecoTab===key))
+  b.ariaSelected=String(ecoTab===key)
+ }
+}
+async function refreshEco(keepStatus=false){
+ if(!ready||busy||ecoLoading)return
+ ecoLoading=true
+ if($('ecoRefresh'))$('ecoRefresh').disabled=true
+ if(!keepStatus)setEcoStatus('正在只读扫描本机多 Agent 白名单配置…')
+ try{
+  const v=await rpc('tools/call',{name:'center_doctor',arguments:{key:'ecosystem'}})
+  if(v.isError)throw Error()
+  ecoData=v.structuredContent||JSON.parse(v.content[0].text)
+  const s=ecoData.summary||{}
+  if($('ecoMeta'))$('ecoMeta').textContent='已探测 '+(s.detected_agents||0)+'/'+(s.total_agents||5)+' 个来源 · MCP '+(s.total_mcp||0)+' · 技能 '+(s.unique_skills||0)+' · 规则 '+(s.total_rules||0)
+  if(!keepStatus)setEcoStatus('')
+ }catch{
+  setEcoStatus('扫描失败，请刷新或检查本地目录权限。')
+ }finally{
+  ecoLoading=false
+  if($('ecoRefresh'))$('ecoRefresh').disabled=!ready||busy
+  renderEco()
+ }
+}
+function openEco(initialTab='overview'){
+ if(!ready||busy||$('modal').open||$('info').open||$('palette').open)return
+ const dlg=$('eco');if(!dlg)return
+ ecoTab=ECO_TABS.some(([k])=>k===initialTab)?initialTab:'overview'
+ renderEcoTabs()
+ renderEco()
+ dlg.showModal()
+ refreshEco()
+}
+function closeEco(){const dlg=$('eco');if(dlg?.open)dlg.close()}
+function renderEco(){
+ renderEcoTabs()
+ const box=$('ecoBody');if(!box)return
+ box.replaceChildren()
+ if(ecoLoading&&!ecoData){put(box,'p','正在只读扫描 Codex / Antigravity / Claude Code / DeepSeek Harness / ~/.agents…');return}
+ if(!ecoData){put(box,'p','尚未加载生态扫描结果，请点击「重新扫描」。');return}
+ if(ecoTab==='overview')renderEcoOverview(box)
+ else if(ecoTab==='skills')renderEcoSkills(box)
+ else if(ecoTab==='rules')renderEcoRules(box)
+ else if(ecoTab==='ledger')renderEcoLedger(box)
+ else if(ecoTab==='mcp')renderEcoMcp(box)
+}
+function renderEcoOverview(box){
+ const s=ecoData.summary||{}
+ const kpis=put(box,'div','','eco-kpis')
+ for(const [lbl,val] of [
+  ['已探测 Agent 来源',(s.detected_agents||0)+' / '+(s.total_agents||5)],
+  ['发现 MCP 服务',String(s.total_mcp||0)],
+  ['唯一技能 / 漂移',(s.unique_skills||0)+' / '+(s.drift_skills||0)],
+  ['规则粗估 / Hooks','~'+(s.total_rules_tokens||0)+' tok · '+(s.total_hooks_events||0)]
+ ]){
+  const k=put(kpis,'div','','eco-kpi')
+  put(k,'small',lbl);put(k,'strong',val)
+ }
+ const grid=put(box,'div','','eco-grid')
+ for(const a of ecoData.agents||[]){
+  const card=put(grid,'div','','eco-card')
+  const head=put(card,'div','','eco-card-head')
+  put(head,'strong',a.label||a.id)
+  const badges=put(head,'div','','eco-pills')
+  put(badges,'span',a.detected?'已探测':'未发现',a.detected?'rail-pill ok':'rail-pill')
+  if(a.active_harness)put(badges,'span','当前管理宿主','rail-pill ok')
+  put(card,'div',a.logical_root||'','eco-path')
+  const kv=put(card,'div','','eco-kv')
+  for(const [kLbl,kVal] of [
+   ['MCP 启用/总数',a.mcp_enabled+' / '+a.mcp_count],
+   ['Skills 数量',String(a.skills_count)],
+   ['规则 / 粗估',a.rules_count+' 份 · ~'+a.rules_tokens+' tok'],
+   ['Hooks 事件',a.id==='dsh'&&a.profile_count?a.hooks_events+' · '+a.profile_count+' 配置集':String(a.hooks_events)]
+  ]){
+   const cell=put(kv,'div','','eco-kv-item')
+   put(cell,'small',kLbl);put(cell,'span',kVal)
+  }
+  if(a.privacy_skipped)put(card,'small','隐私红线：已跳过 ~/.claude/settings.json，不读取权限与凭证。','caution')
+ }
+ if(ecoData.warnings?.length){
+  const sec=put(box,'div','','eco-sec')
+  put(sec,'h3','扫描提示')
+  for(const w of ecoData.warnings)put(sec,'p',w,'caution')
+ }
+}
+function renderEcoSkills(box){
+ const skills=ecoData.skills||[],agents=ecoData.agents||[]
+ const detectedIds=agents.filter(a=>a.root_exists).map(a=>a.id)
+ const s=ecoData.summary||{}
+ put(box,'p','共 '+(s.unique_skills||skills.length)+' 项唯一技能，其中 '+(s.drift_skills||0)+' 项存在跨 Agent 内容漂移。同步仅原子复制单个 SKILL.md（≤256 KiB），默认不覆盖同名，目标根目录必须已存在。')
+ if(!skills.length){put(box,'p','未在白名单目录中发现任何 SKILL.md。','empty');return}
+ const list=put(box,'div','','eco-list')
+ for(const sk of skills){
+  const item=put(list,'div','','eco-item')
+  const top=put(item,'div','','eco-item-top')
+  const titleWrap=put(top,'div','','row')
+  put(titleWrap,'strong',sk.display_name||sk.name)
+  put(titleWrap,'span',sk.name,'rail-pill')
+  if(sk.drift)put(titleWrap,'span','存在漂移','rail-pill warn')
+  put(top,'small','覆盖 '+sk.count+' 个来源')
+  if(sk.description)put(item,'small',sk.description)
+  const pills=put(item,'div','','eco-pills')
+  for(const aid of ['codex','antigravity','claude','dsh','agents']){
+   const info=sk.sources?.[aid]
+   const lbl=ECO_NAMES[aid]||aid
+   if(info)put(pills,'span',lbl+' ✓ '+info.sha256+(info.origin?.startsWith('plugin:')?' ('+info.origin+')':''),sk.drift?'rail-pill warn':'rail-pill ok')
+   else put(pills,'span',lbl+' —','rail-pill')
+  }
+  const srcCandidates=sk.agents||[]
+  const dstCandidates=detectedIds.filter(id=>!srcCandidates.includes(id)||sk.drift)
+  if(srcCandidates.length&&dstCandidates.length){
+   const bar=put(item,'div','','eco-sync')
+   put(bar,'small','安全同步：')
+   const srcSel=put(bar,'select','');srcSel.ariaLabel=sk.name+' 同步来源'
+   for(const sid of srcCandidates)put(srcSel,'option',ECO_NAMES[sid]||sid).value=sid
+   srcSel.value=srcCandidates[0]||''
+   put(bar,'small','→')
+   const dstSel=put(bar,'select','');dstSel.ariaLabel=sk.name+' 同步目标'
+   const updateDst=()=>{
+    const curSrc=srcSel.value||srcCandidates[0]
+    dstSel.replaceChildren()
+    let preferred=''
+    for(const did of detectedIds){
+     if(did===curSrc)continue
+     if(!preferred&&!sk.sources?.[did])preferred=did
+     const opt=put(dstSel,'option',(ECO_NAMES[did]||did)+(sk.sources?.[did]?' (已有同名)':''));opt.value=did
+    }
+    dstSel.value=preferred||dstSel.children[0]?.value||''
+   }
+   updateDst()
+   srcSel.onchange=updateDst
+   btn(bar,'同步 SKILL.md',()=>{
+    const from=srcSel.value||srcCandidates[0],to=dstSel.value
+    if(!from||!to||from===to)return
+    const srcPath=sk.sources?.[from]?.logical_path||((ECO_ROOTS[from]||from)+'/skills/'+sk.name+'/SKILL.md')
+    const dstPath=(ECO_ROOTS[to]||to)+'/skills/'+sk.name+'/SKILL.md'
+    confirmEcoModal({
+     title:'同步技能 · '+sk.name,
+     detail:'来源：'+srcPath+'\n目标：'+dstPath+'\n\n仅原子复制单个 SKILL.md 文件（≤256 KiB），默认不覆盖同名文件，目标 Agent 根目录不存在时不自动创建，绝不执行任何脚本。',
+     onConfirm:async()=>{
+      if(busy)return
+      busy=true;if($('ecoRefresh'))$('ecoRefresh').disabled=true
+      setEcoStatus('正在同步 '+sk.name+'…')
+      let synced=false
+      try{
+       const payload=JSON.stringify({action:'skill-sync',name:sk.name,from,to,overwrite:false})
+       const v=await rpc('tools/call',{name:'center_migrate',arguments:{key:payload,rev:data.rev}})
+       if(v.isError)throw Error()
+       const res=v.structuredContent||JSON.parse(v.content[0].text)
+       if(res.ok){synced=true;setEcoStatus('已同步 '+sk.name+' → '+res.target);toast('技能已同步：'+sk.name)}
+       else{setEcoStatus(res.message||'未写入：'+res.status);toast(res.message||'同步已跳过')}
+      }catch{setEcoStatus('同步失败，请检查目标目录与权限。')}
+      finally{busy=false;if($('ecoRefresh'))$('ecoRefresh').disabled=!ready||busy}
+      if(synced)await refreshEco(true)
+     }
+    })
+   },'primary').disabled=!ready||busy
+  }
+ }
+}
+function renderEcoRules(box){
+ const sec1=put(box,'div','','eco-sec')
+ put(sec1,'h3','指令与规则文件（UTF-8 字节 ÷ 4 粗估）')
+ const rules=ecoData.rules||[]
+ if(!rules.length){put(sec1,'p','未在白名单位置检测到 AGENTS.md / CLAUDE.md / prompt-inject.md。')}
+ else{
+  const list=put(sec1,'div','','eco-list')
+  for(const r of rules){
+   const row=put(list,'div','','eco-item')
+   const top=put(row,'div','','eco-item-top')
+   put(top,'strong',(ECO_NAMES[r.agent]||r.agent)+' · '+r.kind)
+   put(top,'span',formatSize(r.bytes)+' · ~'+r.tokens+' tok','rail-pill')
+   put(row,'div',r.path,'eco-path')
+  }
+ }
+ const sec2=put(box,'div','','eco-sec')
+ put(sec2,'h3','Hooks 概览（仅统计事件名与数量，绝不读取命令或密钥）')
+ const hooks=ecoData.hooks||[]
+ if(!hooks.length){put(sec2,'p','未检测到白名单内的 Hooks 配置文件。')}
+ else{
+  const list=put(sec2,'div','','eco-list')
+  for(const h of hooks){
+   const row=put(list,'div','','eco-item')
+   const top=put(row,'div','','eco-item-top')
+   put(top,'strong',ECO_NAMES[h.agent]||h.agent)
+   put(top,'span',h.status==='skipped_privacy'?'隐私跳过':h.status==='ok'?'事件 '+h.total:h.status,h.status==='skipped_privacy'?'rail-pill warn':h.status==='ok'?'rail-pill ok':'rail-pill danger')
+   put(row,'div',h.path,'eco-path')
+   if(h.reason)put(row,'small',h.reason,'caution')
+   const evs=Object.entries(h.events||{})
+   if(evs.length){
+    const pills=put(row,'div','','eco-pills')
+    for(const [en,cnt] of evs)put(pills,'span',en+': '+cnt,'rail-pill')
+   }
+  }
+ }
+}
+function renderEcoLedger(box){
+ put(box,'p','上下文总账按「规则 + 技能索引 + 当前宿主实测 MCP」三维粗估（UTF-8 字节 ÷ 4）。非当前管理宿主或含未测服务时明确标注「MCP 未测 / 部分合计」，绝不伪造数据。')
+ const list=put(box,'div','','eco-list')
+ for(const item of ecoData.ledger||[]){
+  const row=put(list,'div','','eco-item')
+  const top=put(row,'div','','eco-item-top')
+  const left=put(top,'div','','row')
+  put(left,'strong',item.label||item.agent)
+  put(left,'span',item.detected?'已探测':'未发现',item.detected?'rail-pill ok':'rail-pill')
+  if(item.is_partial)put(left,'span','部分合计','rail-pill warn')
+  put(top,'strong',(item.is_partial?'部分合计 ':'合计 ')+'~'+item.partial_total_tokens+' tok')
+  const total=Math.max(1,item.partial_total_tokens)
+  const bar=put(row,'div','','eco-stack');bar.ariaHidden='true'
+  if(item.rules_tokens){const s1=put(bar,'div','','eco-seg-rules');s1.style.width=Math.round(item.rules_tokens/total*100)+'%'}
+  if(item.skills_index_tokens){const s2=put(bar,'div','','eco-seg-skills');s2.style.width=Math.round(item.skills_index_tokens/total*100)+'%'}
+  if(item.mcp_tokens){const s3=put(bar,'div','','eco-seg-mcp');s3.style.width=Math.round(item.mcp_tokens/total*100)+'%'}
+  const pills=put(row,'div','','eco-pills')
+  put(pills,'span','规则 ~'+item.rules_tokens+' tok','rail-pill')
+  put(pills,'span','技能索引 ~'+item.skills_index_tokens+' tok（正文按需 ~'+item.skills_full_tokens+' tok）','rail-pill')
+  put(pills,'span',item.mcp_status==='measured'?'MCP 实测 ~'+item.mcp_tokens+' tok':item.mcp_status==='none'?'无 MCP':'MCP 未测',item.mcp_status==='measured'?'rail-pill ok':item.mcp_status==='none'?'rail-pill':'rail-pill warn')
+ }
+}
+function renderEcoMcp(box){
+ const sec1=put(box,'div','','eco-sec')
+ put(sec1,'h3','从外部 Agent 安全导入到当前宿主（'+(data.harness==='antigravity'?'Antigravity':'Codex')+'）')
+ put(sec1,'small','仅展示服务 ID、传输方式、命令名与环境变量键名；绝不显示或复制 URL、完整参数与密钥值，导入时仅将合法键名写入 env_vars。')
+ const srcBar=put(sec1,'div','','row')
+ const sources=['claude','dsh','antigravity','codex'].filter(s=>s!==data.harness)
+ if(!sources.includes(ecoMcpSource))ecoMcpSource=sources[0]||'claude'
+ for(const src of sources){
+  const cnt=(ecoData.mcp||[]).filter(m=>m.agent===src).length
+  btn(srcBar,(ECO_NAMES[src]||src)+' ('+cnt+')',()=>{ecoMcpSource=src;renderEco()},ecoMcpSource===src?'sel':'').ariaPressed=String(ecoMcpSource===src)
+ }
+ const items=(ecoData.mcp||[]).filter(m=>m.agent===ecoMcpSource)
+ const checks=[]
+ if(!items.length){
+  put(sec1,'p','未在 '+(ECO_NAMES[ecoMcpSource]||ecoMcpSource)+' 白名单配置中发现可展示的 MCP 服务。')
+ }else{
+  const list=put(sec1,'div','','eco-list')
+  for(const m of items){
+   const lbl=put(list,'label','','eco-check')
+   const cb=put(lbl,'input','');cb.type='checkbox'
+   cb.disabled=!m.importable||m.already_in_target
+   const body=put(lbl,'div','','eco-check-body')
+   const head=put(body,'div','','eco-item-top')
+   put(head,'strong',m.id)
+   const tags=put(head,'div','','eco-pills')
+   put(tags,'span',m.transport,'rail-pill')
+   if(m.command_name)put(tags,'span',m.command_name,'rail-pill')
+   if(!m.enabled)put(tags,'span','原宿主已停用','rail-pill')
+   if(m.already_in_target)put(tags,'span','当前宿主已存在','rail-pill ok')
+   if(m.has_placeholders)put(tags,'span','含占位符不可导入','rail-pill warn')
+   if(m.secret_like_args)put(tags,'span','参数疑似含密钥不可导入','rail-pill danger')
+   if(!m.valid_id)put(tags,'span','ID 不兼容','rail-pill danger')
+   put(body,'div','来源：'+m.source+(m.env_keys?.length?' · env_vars: '+m.env_keys.join(', '):''),'eco-path')
+   if(!cb.disabled)checks.push([m.id,cb])
+  }
+  const optRow=put(sec1,'label','','eco-check')
+  const enableAllCb=put(optRow,'input','');enableAllCb.type='checkbox';enableAllCb.checked=data.harness==='antigravity'
+  put(optRow,'span','导入时自动启用（不继承原宿主的停用状态）')
+  const actRow=put(sec1,'div','','row')
+  btn(actRow,'导入选中项到当前宿主',()=>{
+   const ids=checks.filter(([,c])=>c.checked).map(([id])=>id)
+   if(!ids.length){setEcoStatus('请先勾选至少一项可导入的外部 MCP 服务。');return}
+   const targetCfg=data.harness==='antigravity'?'Antigravity mcp_config.json':'Codex config.toml'
+   confirmEcoModal({
+    title:'导入外部 MCP · '+(ECO_NAMES[ecoMcpSource]||ecoMcpSource),
+    detail:'拟导入服务（'+ids.length+' 项）：'+ids.join('、')+'\n目标配置：'+targetCfg+'\n\n安全保证：不复制任何环境变量值，仅将合法键名写入 env_vars；写入前会在本机自动备份当前配置。',
+    onConfirm:async()=>{
+     if(busy)return
+     busy=true;if($('ecoRefresh'))$('ecoRefresh').disabled=true
+     setEcoStatus('正在导入选中 MCP 服务…')
+     let done=false
+     try{
+      const payload=JSON.stringify({action:'import-external',source:ecoMcpSource,ids,enable_all:!!enableAllCb.checked})
+      const v=await rpc('tools/call',{name:'center_migrate',arguments:{key:payload,rev:data.rev}})
+      if(v.isError)throw Error()
+      const res=v.structuredContent||JSON.parse(v.content[0].text)
+      if(res.rows){data=res;measured.clear();tests.clear();syncChecks(data);render()}
+      const impN=res.imported?.length||0,skipList=Object.keys(res.skipped||{})
+      const skipPart=skipList.length?'，跳过 '+skipList.length+' 项（'+skipList.join('、')+'）':''
+      const envPart=res.env_keys?.length?'；请通过「配置环境变量」填写：'+res.env_keys.join('、'):''
+      const msg=impN?'已导入 '+impN+' 项（来源：'+(ECO_NAMES[ecoMcpSource]||ecoMcpSource)+'）'+skipPart+envPart:'未导入新服务'+skipPart
+      setEcoStatus(msg);toast(impN?'外部 MCP 导入完成':'未导入新服务');done=true
+     }catch{setEcoStatus('导入失败，请刷新后重试。')}
+     finally{busy=false;if($('ecoRefresh'))$('ecoRefresh').disabled=!ready||busy}
+     if(done)await refreshEco(true)
+    }
+   })
+  },'primary').disabled=!ready||busy||!checks.length
+ }
+ const sec2=put(box,'div','','eco-sec')
+ put(sec2,'h3','导出当前宿主为无密钥模板')
+ const expBar=put(sec2,'div','','row')
+ const runExport=async(target)=>{
+  setEcoStatus('正在生成无密钥模板…')
+  try{
+   const payload=JSON.stringify({action:'export-external',source:target})
+   const v=await rpc('tools/call',{name:'center_migrate',arguments:{key:payload,rev:data.rev}})
+   if(v.isError)throw Error()
+   const res=v.structuredContent||JSON.parse(v.content[0].text)
+   ecoExportText=res.template||''
+   ecoExportMeta='目标文件：'+(res.target||target)+(res.env_keys?.length?' · 需手动补填密钥键名：'+res.env_keys.join('、'):' · 无需额外环境变量')
+   setEcoStatus('已生成无密钥模板，所有环境变量值已替换为 <SET_VALUE>。')
+   renderEco()
+  }catch{setEcoStatus('导出模板失败，请稍后重试。')}
+ }
+ btn(expBar,'导出 Claude Code 模板 (~/.claude.json)',()=>runExport('claude')).disabled=!ready||busy
+ btn(expBar,'导出 DeepSeek Harness 模板 (~/.dsh/mcp_connector.json)',()=>runExport('dsh')).disabled=!ready||busy
+ if(ecoExportMeta)put(sec2,'small',ecoExportMeta)
+ put(sec2,'pre',ecoExportText,'eco-pre')
+}
 function render(msg=''){
  const rows=data.rows,installed=rows.filter(r=>r.installed)
  const isAG=data.harness==='antigravity'
@@ -1328,6 +1718,7 @@ function render(msg=''){
  $('note').textContent=msg||data.warn||(!ready?'正在连接 Codex…':tab==='精选市场'?'★ GitHub 仓库星数快照。手动配置项目请查看详情。':'启用状态来自配置，不代表连接成功。插件与客户端服务仅供查看。')
  for(const id of ['tabs','cats','grid'])$(id).replaceChildren()
  $('repo').disabled=$('profiles').disabled=busy||!ready
+ if($('ecoBtn'))$('ecoBtn').disabled=busy||!ready
  const order=['嵌入式','电子设计','机械设计','开发工具','数据工具','资料与绘图','自定义']
  $('community').disabled=busy||!ready
  const rank=r=>order.includes(r.cat)?order.indexOf(r.cat):order.length
@@ -1557,6 +1948,9 @@ async function upgrade(key){
 $('cancel').onclick=()=>$('modal').close()
 if($('infoClose'))$('infoClose').onclick=()=>{$('info').close();$('body').replaceChildren()}
 if($('cmdBtn'))$('cmdBtn').onclick=()=>openPalette()
+if($('ecoBtn'))$('ecoBtn').onclick=()=>openEco('overview')
+if($('ecoClose'))$('ecoClose').onclick=()=>closeEco()
+if($('ecoRefresh'))$('ecoRefresh').onclick=()=>refreshEco()
 if($('paletteQ')){
  $('paletteQ').oninput=()=>{palIndex=0;renderPalette()}
  $('paletteQ').onkeydown=e=>{
@@ -1575,11 +1969,12 @@ addEventListener('keydown',e=>{
   else openPalette()
   return
  }
- if(key==='Escape'&&$('palette').open){e.preventDefault?.();closePalette();return}
+ if(key==='Escape'&&!e.isComposing&&e.keyCode!==229&&$('palette').open){e.preventDefault?.();closePalette();return}
+ if(key==='Escape'&&!e.isComposing&&e.keyCode!==229&&$('eco')?.open&&!$('modal').open){e.preventDefault?.();closeEco();return}
  if(key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   const t=e.target,tag=t?.tagName?.toUpperCase?.()
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||t?.isContentEditable)return
-  if($('palette').open||$('modal').open||$('info').open)return
+  if($('palette').open||$('modal').open||$('info').open||$('eco')?.open)return
   e.preventDefault?.()
   $('q').focus?.();$('q').select?.()
  }
@@ -1587,7 +1982,7 @@ addEventListener('keydown',e=>{
 $('q').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&$('q').value){e.preventDefault?.();$('q').value='';render()}}
 $('undo').onclick=()=>ask('undo',null,'撤销上次更改')
 $('reload').onclick=()=>data.channel?run('sync',{id:data.channel}):run('list')
-if(typeof setInterval==='function')setInterval(()=>{if(ready&&!busy&&data.channel&&!document.hidden&&!$('modal').open&&!$('info').open&&!$('palette').open)run('sync',{id:data.channel})},300000)
+if(typeof setInterval==='function')setInterval(()=>{if(ready&&!busy&&data.channel&&!document.hidden&&!$('modal').open&&!$('info').open&&!$('palette').open&&!$('eco')?.open)run('sync',{id:data.channel})},300000)
 $('q').oninput=()=>render()
 initPrefsUI()
 render()

@@ -1,3 +1,18 @@
+# v2.3.0 · Multi-Agent Ecosystem Hub
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.3.0) 获取 `Codex-MCP-Center-v2.3.0-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+- **多 Agent 生态中枢（Agent Ecosystem Hub）**：从单一 MCP 管理器升级为本地多 Agent 控制面，页头新增「生态中枢」入口与指令台「生态中枢」分组，只读扫描 **Codex / Antigravity / Claude Code / DeepSeek Harness (dsh) / 共享 `~/.agents`** 五大来源，启动零额外 RPC、零新增运行模块、`updater.FILES` 保持 14 项不变，老版本可平滑热更新。
+- **Skills Hub（覆盖矩阵、漂移检测与安全同步）**：纯标准库解析 `SKILL.md` frontmatter（`name` / `description`）与 sha256 短哈希，标记跨 Agent 内容漂移；经确认弹窗后仅原子复制单个 `SKILL.md`（≤256 KiB），默认不覆盖同名文件、不自动创建缺失根目录、拒绝 symlink / 路径穿越 / Windows 保留名。
+- **规则与 Hooks 透视 + 三维上下文总账**：白名单只读统计 `AGENTS.md` / `CLAUDE.md` / `prompt-inject.md` / 插件 rules 体积与粗估 tokens，汇总 `hooks.json` 事件计数（不读取命令与密钥），并按「规则 + 技能索引 + 当前宿主实测 MCP」生成三维上下文总账（非当前宿主明确标注「MCP 未测 / 部分合计」）。
+- **Claude Code / DSH MCP 互通与严格隐私红线**：只读扫描 `~/.claude.json` 顶层 `mcpServers`（不读 `projects`）、`~/.dsh/mcp_connector.json` 与受限解析 `~/.dsh/settings.yaml`；支持导出无密钥模板（`"<SET_VALUE>"`）与确认后导入当前宿主（不复制 env 值，仅将合法键名写入 `env_vars`，拦截占位符与疑似含密钥参数）；**严禁打开 `~/.claude/settings.json`**（状态标记 `skipped_privacy`）及 `.env*` / `.credentials*` / 会话历史。
+
+Upgrades Codex MCP Center into an offline-first **Multi-Agent Ecosystem Hub** covering **Codex, Antigravity, Claude Code, DeepSeek Harness (dsh), and shared `~/.agents`** while keeping zero new runtime modules (`updater.FILES` unchanged at 14 files for seamless auto-updates): adds a dedicated 5-view Ecosystem Hub dialog (Overview Radar, Skills Hub with sha256 drift detection & atomic single-file `SKILL.md` sync, Rules & Hooks inspector with strict privacy guards that never open `~/.claude/settings.json`, 3D Context Ledger, and secret-free Claude/DSH MCP import & `<SET_VALUE>` template export).
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.0/docs/INSTALL.md) · [多 Agent 生态中枢指南 / Multi-Agent Guide](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.0/docs/MULTI_AGENT.md)
+
 # v2.2.0 · Probe Station UI & Creative UX
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

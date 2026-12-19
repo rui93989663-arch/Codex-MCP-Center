@@ -667,6 +667,17 @@ def action(a):
         return control(k)
     if op=="status" and k in deploy.PLANS:return deploy.status(k)
     if op=="doctor":
+        if k=="ecosystem":
+            snap=snapshot()
+            servers=read(read_cfg_bytes()).get("mcp_servers",{})
+            return clients.ecosystem_scan(
+                codex_home=CFG.parent,
+                ag_cfg=AG_CFG,
+                ag_plugins=AG_PLUGINS,
+                active_harness=HARNESS,
+                current_budget=snap["budget"],
+                current_server_ids=set(servers.keys()),
+            )
         servers=read(read_cfg_bytes()).get("mcp_servers",{})
         return doctor.diagnose(k or "all",servers,probe=(a.get("target")=="probe"))
     if op=="manifest":
@@ -698,6 +709,70 @@ def action(a):
         if k=="export":
             return {"template":clients.export_antigravity_template(servers)}
         req=json.loads(k)
+        if isinstance(req,dict) and "action" in req:
+            act=req.get("action")
+            if act=="skill-sync":
+                overwrite=req.get("overwrite",False)
+                if type(overwrite) is not bool:
+                    raise ValueError
+                return clients.sync_skill(
+                    req.get("name",""),
+                    req.get("from",""),
+                    req.get("to",""),
+                    overwrite=overwrite,
+                    codex_home=CFG.parent,
+                    ag_cfg=AG_CFG,
+                    ag_plugins=AG_PLUGINS,
+                )
+            if act=="export-external":
+                src=req.get("source","")
+                if src not in ("claude","dsh"):
+                    raise ValueError
+                return clients.export_external_template(src,servers)
+            if act=="import-external":
+                src=req.get("source","")
+                ids=req.get("ids")
+                enable_all=req.get("enable_all",False)
+                if src not in ("claude","dsh","antigravity","codex") or src==HARNESS or type(enable_all) is not bool:
+                    raise ValueError
+                if not isinstance(ids,list) or not ids or len(ids)>clients.MAX_IMPORT_IDS or not all(isinstance(i,str) for i in ids):
+                    raise ValueError
+                available,skip_reasons=clients.collect_external_configs(
+                    src,
+                    target_harness=HARNESS,
+                    codex_home=CFG.parent,
+                    ag_cfg=AG_CFG,
+                    ag_plugins=AG_PLUGINS,
+                )
+                out=raw
+                imported=[]
+                skipped={}
+                env_keys=set()
+                for ident in dict.fromkeys(ids):
+                    if ident in servers:
+                        skipped[ident]="already_exists"
+                        continue
+                    if ident not in available:
+                        skipped[ident]=skip_reasons.get(ident,"not_importable")
+                        continue
+                    cfg_copy=dict(available[ident])
+                    if enable_all:
+                        cfg_copy.pop("disabled",None)
+                        if cfg_copy.get("enabled") is False:
+                            cfg_copy["enabled"]=True
+                    for ek in cfg_copy.get("env_vars") or []:
+                        env_keys.add(ek)
+                    out=change(out,ident,"migrate",cfg_copy)
+                    imported.append(ident)
+                if out!=raw:
+                    save(raw,out,"migrate",",".join(imported))
+                result=snapshot()
+                result["imported"]=imported
+                result["skipped"]=skipped
+                result["env_keys"]=sorted(env_keys)
+                result["source"]=src
+                return result
+            raise ValueError
         ids=req.get("ids") if isinstance(req,dict) else None
         enable_all=bool(req.get("enable_all")) if isinstance(req,dict) else False
         if not isinstance(ids,list) or not ids or not all(isinstance(i,str) for i in ids):

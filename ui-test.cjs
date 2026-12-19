@@ -54,24 +54,75 @@ const doc={
 }
 const state={rows:[{title:'PlatformIO',id:'platformio',installed:true,editable:true,test:true,active:true,desc:'编译',cat:'嵌入式'},{title:'Memory',id:'memory',package:'example',cat:'开发工具'}],rev:'demo'}
 let called
-const calls=[],reports=[]
+const calls=[],reports=[],ecoMigrates=[]
+const xssProbe='<img src=x onerror=alert(1)>'
+const ecoMock={
+ schema:'mcp-center-ecosystem/v1',generated_at:1700000000,active_harness:'codex',
+ agents:[
+  {id:'codex',label:'Codex',detected:true,root_exists:true,logical_root:'~/.codex',active_harness:true,mcp_count:2,mcp_enabled:1,skills_count:1,rules_count:1,rules_tokens:120,hooks_events:0,privacy_skipped:false},
+  {id:'antigravity',label:'Antigravity',detected:true,root_exists:true,logical_root:'~/.gemini/config',active_harness:false,mcp_count:1,mcp_enabled:1,skills_count:1,rules_count:1,rules_tokens:80,hooks_events:1,privacy_skipped:false},
+  {id:'claude',label:'Claude Code',detected:true,root_exists:true,logical_root:'~/.claude',active_harness:false,mcp_count:2,mcp_enabled:2,skills_count:1,rules_count:1,rules_tokens:90,hooks_events:2,privacy_skipped:true},
+  {id:'dsh',label:'DeepSeek Harness',detected:true,root_exists:true,logical_root:'~/.dsh',active_harness:false,mcp_count:1,mcp_enabled:1,skills_count:0,rules_count:1,rules_tokens:45,hooks_events:0,privacy_skipped:false,profile_count:2},
+  {id:'agents',label:'共享 ~/.agents',detected:true,root_exists:true,logical_root:'~/.agents',active_harness:false,mcp_count:0,mcp_enabled:0,skills_count:0,rules_count:0,rules_tokens:0,hooks_events:0,privacy_skipped:false}
+ ],
+ skills:[
+  {name:'pcb-check',display_name:'PCB Check',description:'Safe '+xssProbe,agents:['codex','claude'],count:2,drift:true,hashes:{codex:'1111aaaa',claude:'2222bbbb'},sources:{codex:{origin:'user',logical_path:'~/.codex/skills/pcb-check/SKILL.md',sha256:'1111aaaa',bytes:200,tokens:50},claude:{origin:'user',logical_path:'~/.claude/skills/pcb-check/SKILL.md',sha256:'2222bbbb',bytes:240,tokens:60}}}
+ ],
+ rules:[
+  {agent:'codex',kind:'AGENTS.md',path:'~/.codex/AGENTS.md',bytes:480,tokens:120},
+  {agent:'claude',kind:'CLAUDE.md',path:'~/.claude/CLAUDE.md',bytes:360,tokens:90}
+ ],
+ hooks:[
+  {agent:'claude',path:'~/.claude/settings.json',status:'skipped_privacy',events:{},total:0,reason:'隐私红线：不读取 ~/.claude/settings.json'},
+  {agent:'claude',path:'~/.claude/hooks.json',status:'ok',events:{PreToolUse:2},total:2}
+ ],
+ mcp:[
+  {id:'claude_safe',agent:'claude',source:'~/.claude.json',transport:'本地',command_name:'npx',env_keys:['CLAUDE_TOKEN'],enabled:true,has_placeholders:false,secret_like_args:false,valid_id:true,importable:true,already_in_target:false},
+  {id:'claude_secret',agent:'claude',source:'~/.claude.json',transport:'本地',command_name:'node',env_keys:[],enabled:true,has_placeholders:false,secret_like_args:true,valid_id:true,importable:false,already_in_target:false},
+  {id:'dsh_tool',agent:'dsh',source:'~/.dsh/settings.yaml',transport:'本地',command_name:'python',env_keys:['DSH_KEY'],enabled:true,has_placeholders:false,secret_like_args:false,valid_id:true,importable:true,already_in_target:false}
+ ],
+ ledger:[
+  {agent:'codex',label:'Codex',detected:true,rules_bytes:480,rules_tokens:120,skills_count:1,skills_index_tokens:12,skills_full_tokens:50,mcp_count:2,mcp_enabled:1,mcp_tokens:200,mcp_status:'measured',partial_total_tokens:332,is_partial:false},
+  {agent:'antigravity',label:'Antigravity',detected:true,rules_bytes:320,rules_tokens:80,skills_count:1,skills_index_tokens:10,skills_full_tokens:40,mcp_count:1,mcp_enabled:1,mcp_tokens:null,mcp_status:'not_active_harness',partial_total_tokens:90,is_partial:true},
+  {agent:'claude',label:'Claude Code',detected:true,rules_bytes:360,rules_tokens:90,skills_count:1,skills_index_tokens:12,skills_full_tokens:60,mcp_count:2,mcp_enabled:2,mcp_tokens:null,mcp_status:'not_active_harness',partial_total_tokens:102,is_partial:true},
+  {agent:'dsh',label:'DeepSeek Harness',detected:true,rules_bytes:180,rules_tokens:45,skills_count:0,skills_index_tokens:0,skills_full_tokens:0,mcp_count:1,mcp_enabled:1,mcp_tokens:null,mcp_status:'not_active_harness',partial_total_tokens:45,is_partial:true},
+  {agent:'agents',label:'共享 ~/.agents',detected:true,rules_bytes:0,rules_tokens:0,skills_count:0,skills_index_tokens:0,skills_full_tokens:0,mcp_count:0,mcp_enabled:0,mcp_tokens:null,mcp_status:'none',partial_total_tokens:0,is_partial:false}
+ ],
+ summary:{detected_agents:5,total_agents:5,total_mcp:6,total_skills:3,unique_skills:1,drift_skills:1,total_rules:4,total_rules_tokens:335,total_hooks_events:3,privacy_skipped:1},
+ warnings:['测试提示 '+xssProbe]
+}
 const parent={postMessage(m){
  if(!m.id)return
  called=m.params.name
  calls.push(called)
  if(called==='center_report')reports.push(m.params.arguments)
- const result=called==='center_report'?{markdown:'体检明细',path:m.params.arguments.save?'reports/audit-demo.md':''}:
-  called==='center_doctor'?{scene:'STM32 调试',toolchains:{'arm-none-eabi-gcc':true,openocd:false},serial_ports:['COM3'],solidworks_years:['2024'],warnings:[],bridges:{'rosbridge (127.0.0.1:9090)':false}}:
-  called==='center_manifest'?(m.params.arguments.key==='export'?{manifest:{schema:'codex-mcp-manifest/v1',scene:'STM32 调试',required:['platformio'],recommended:[],env_vars:[]}}:{diff:{scene:'STM32 调试',active:['platformio'],inactive:[],missing_install:[],unknown:[],missing_env:[]}}):
-  called==='center_migrate'?(m.params.arguments.key==='scan'?{sources:['antigravity'],items:[{id:'ag_demo',source:'antigravity',transport:'本地',command_name:'node',env_keys:['KEY'],has_placeholders:false,valid_id:true,already_in_codex:false}]}:m.params.arguments.key==='export'?{template:'{"mcpServers":{}}'}:{...state,imported:['ag_demo']}):
-  called==='center_upgrade'?{message:'尚未检查',auto:false,previous:'1.9.1'}:
-  called==='center_test'?{result:'ok'}:state
+ let result=state
+ if(called==='center_report')result={markdown:'体检明细',path:m.params.arguments.save?'reports/audit-demo.md':''}
+ else if(called==='center_doctor')result=m.params.arguments.key==='ecosystem'?ecoMock:{scene:'STM32 调试',toolchains:{'arm-none-eabi-gcc':true,openocd:false},serial_ports:['COM3'],solidworks_years:['2024'],warnings:[],bridges:{'rosbridge (127.0.0.1:9090)':false}}
+ else if(called==='center_manifest')result=m.params.arguments.key==='export'?{manifest:{schema:'codex-mcp-manifest/v1',scene:'STM32 调试',required:['platformio'],recommended:[],env_vars:[]}}:{diff:{scene:'STM32 调试',active:['platformio'],inactive:[],missing_install:[],unknown:[],missing_env:[]}}
+ else if(called==='center_migrate'){
+  const k=m.params.arguments.key
+  if(k==='scan')result={sources:['antigravity'],items:[{id:'ag_demo',source:'antigravity',transport:'本地',command_name:'node',env_keys:['KEY'],has_placeholders:false,valid_id:true,already_in_codex:false}]}
+  else if(k==='export')result={template:'{"mcpServers":{}}'}
+  else{
+   let parsed=null;try{parsed=JSON.parse(k)}catch{}
+   if(parsed&&parsed.action){
+    ecoMigrates.push(parsed)
+    if(parsed.action==='skill-sync')result={ok:true,status:'synced',name:parsed.name,from:parsed.from,to:parsed.to,target:'~/.agents/skills/'+parsed.name+'/SKILL.md',bytes:200,sha256:'1111aaaa'}
+    else if(parsed.action==='export-external')result={template:'{"mcpServers":{"demo":{"env":{"KEY":"<SET_VALUE>"},"note":"'+xssProbe+'"}}}',env_keys:['KEY'],target:parsed.source==='claude'?'~/.claude.json':'~/.dsh/mcp_connector.json'}
+    else if(parsed.action==='import-external')result={...state,imported:parsed.ids,skipped:{},env_keys:['CLAUDE_TOKEN'],source:parsed.source}
+   }else result={...state,imported:['ag_demo']}
+  }
+ }
+ else if(called==='center_upgrade')result={message:'尚未检查',auto:false,previous:'1.9.1'}
+ else if(called==='center_test')result={result:'ok'}
  queueMicrotask(()=>dispatch('message',{source:parent,data:{jsonrpc:'2.0',id:m.id,result:{structuredContent:result}}}))
 }}
 const ctx={parent,__SCENES__:require("./scenes.json"),__STATE__:state,setTimeout,clearTimeout,addEventListener,localStorage,matchMedia,document:doc}
 vm.runInNewContext(code,ctx)
 setImmediate(async()=>{
  assert.deepEqual(calls.slice(-2),['center_list','center_upgrade'])
+ assert(!calls.includes('center_doctor'),'startup must not trigger ecosystem scan')
  const demo={title:'ROS MCP'}
  ctx.showInstall(demo,{pending:true,step:2,total:4,elapsed:12,detail:'当前文件下载',percent:43})
  assert.equal(els.installBar.value,1)
@@ -511,5 +562,122 @@ setImmediate(async()=>{
  els.q.onkeydown({key:'Escape',preventDefault(){}})
  assert.equal(els.q.value,'')
 
- console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual, npm, palette, rail, theme/density, drawer/toast, statline OK')
+ // v2.3.0 Multi-Agent Ecosystem Hub tests: Palette group placement, #eco 5 views, XSS text safety, modal confirmation, non-stacking
+ // 1. Command Palette has 生态中枢 group strictly between 面板 and 偏好, zero RPC on open/filter
+ const rpcBeforeEcoPal=calls.length
+ dispatch('keydown',{key:'k',ctrlKey:true,preventDefault(){}})
+ assert.equal(els.palette.open,true)
+ assert.equal(calls.length,rpcBeforeEcoPal)
+ const palGroups=els.paletteList.children.filter(x=>x.className==='pal-group').map(x=>x.textContent)
+ assert(palGroups.includes('生态中枢'))
+ assert(palGroups.indexOf('面板')<palGroups.indexOf('生态中枢'))
+ assert(palGroups.indexOf('生态中枢')<palGroups.indexOf('偏好'))
+ els.palette.close()
+
+ // 2. Open #eco via #ecoBtn -> calls center_doctor(ecosystem), renders 5 views with pure textContent (zero innerHTML)
+ function walk(node,fn){fn(node);for(const c of node.children||[])walk(c,fn)}
+ function treeText(node){let out='';walk(node,n=>{if(n.textContent)out+=' '+n.textContent});return out}
+ els.ecoBtn.onclick()
+ await new Promise(setImmediate)
+ assert.equal(els.eco.open,true)
+ assert.equal(called,'center_doctor')
+ assert.equal(els.ecoTabs.children.length,5)
+ assert.equal(els.ecoTabs.children[0].ariaSelected,'true')
+ // View 1: Overview (5 agents + privacy note + XSS probe kept as plain textContent)
+ const ovText=treeText(els.ecoBody)
+ assert(ovText.includes('Claude Code')&&ovText.includes('DeepSeek Harness')&&ovText.includes('~/.claude/settings.json'))
+ assert(ovText.includes(xssProbe))
+ walk(els.ecoBody,n=>assert.equal(n.innerHTML,undefined,'ecoBody must never use innerHTML'))
+ // Dialog non-stacking while #eco is open: Ctrl+K ignored, '/' does not hijack #q
+ dispatch('keydown',{key:'k',ctrlKey:true,preventDefault(){}})
+ assert.equal(els.palette.open,false)
+ els.q.focused=false
+ dispatch('keydown',{key:'/',target:{tagName:'BODY'},preventDefault(){}})
+ assert.equal(els.q.focused,false)
+
+ // View 2: Skills Hub (drift + confirm modal: cancel = 0 RPC, confirm = skill-sync RPC)
+ els.ecoTabs.children[1].onclick()
+ assert.equal(els.ecoTabs.children[1].ariaSelected,'true')
+ const skText=treeText(els.ecoBody)
+ assert(skText.includes('PCB Check')&&skText.includes('存在漂移')&&skText.includes('1111aaaa'))
+ assert(skText.includes(xssProbe))
+ walk(els.ecoBody,n=>assert.equal(n.innerHTML,undefined))
+ let syncBtn=null
+ walk(els.ecoBody,n=>{if(n.textContent==='同步 SKILL.md')syncBtn=n})
+ assert(syncBtn)
+ const migratesBeforeCancel=ecoMigrates.length
+ syncBtn.onclick()
+ assert.equal(els.modal.open,true)
+ assert(els.detail.textContent.includes('~/.codex/skills/pcb-check/SKILL.md'))
+ // Escape while #modal is open on top of #eco must NOT close #eco
+ dispatch('keydown',{key:'Escape',preventDefault(){}})
+ assert.equal(els.eco.open,true)
+ els.cancel.onclick()
+ assert.equal(els.modal.open,false)
+ assert.equal(ecoMigrates.length,migratesBeforeCancel)
+ // Now confirm skill-sync & verify #ecoStatus preserved after refreshEco(true)
+ syncBtn.onclick()
+ els.yes.onclick()
+ await new Promise(setImmediate)
+ await new Promise(setImmediate)
+ assert.equal(ecoMigrates.at(-1).action,'skill-sync')
+ assert.equal(ecoMigrates.at(-1).overwrite,false)
+ assert(els.ecoStatus.textContent.includes('已同步 pcb-check'))
+
+ // View 3: Rules & Hooks
+ els.ecoTabs.children[2].onclick()
+ const ruText=treeText(els.ecoBody)
+ assert(ruText.includes('AGENTS.md')&&ruText.includes('CLAUDE.md')&&ruText.includes('隐私跳过')&&ruText.includes('PreToolUse: 2'))
+
+ // View 4: Context Ledger
+ els.ecoTabs.children[3].onclick()
+ const leText=treeText(els.ecoBody)
+ assert(leText.includes('部分合计')&&leText.includes('MCP 未测')&&leText.includes('MCP 实测 ~200 tok'))
+
+ // View 5: MCP Interop (import-external confirm modal + export-external template)
+ els.ecoTabs.children[4].onclick()
+ const mcpText=treeText(els.ecoBody)
+ assert(mcpText.includes('claude_safe')&&mcpText.includes('参数疑似含密钥不可导入'))
+ const checkboxes=[]
+ walk(els.ecoBody,n=>{if(n.type==='checkbox')checkboxes.push(n)})
+ assert.equal(checkboxes[0].disabled,false)
+ assert.equal(checkboxes[1].disabled,true)
+ checkboxes[0].checked=true
+ let impBtn=null,expClaudeBtn=null
+ walk(els.ecoBody,n=>{
+  if(n.textContent==='导入选中项到当前宿主')impBtn=n
+  if(n.textContent?.includes('导出 Claude Code 模板'))expClaudeBtn=n
+ })
+ assert(impBtn&&expClaudeBtn)
+ // Cancel import -> zero RPC
+ const beforeImp=ecoMigrates.length
+ impBtn.onclick()
+ assert.equal(els.modal.open,true)
+ assert(els.detail.textContent.includes('env_vars'))
+ els.cancel.onclick()
+ assert.equal(ecoMigrates.length,beforeImp)
+ // Confirm import & verify #ecoStatus preserved after refreshEco(true)
+ impBtn.onclick()
+ els.yes.onclick()
+ await new Promise(setImmediate)
+ await new Promise(setImmediate)
+ assert.equal(ecoMigrates.at(-1).action,'import-external')
+ assert.deepEqual(ecoMigrates.at(-1).ids,['claude_safe'])
+ assert(els.ecoStatus.textContent.includes('已导入 1 项'))
+ // Export Claude template -> pure textContent (no innerHTML), contains <SET_VALUE>
+ expClaudeBtn.onclick()
+ await new Promise(setImmediate)
+ assert.equal(ecoMigrates.at(-1).action,'export-external')
+ assert(treeText(els.ecoBody).includes('<SET_VALUE>'))
+ walk(els.ecoBody,n=>assert.equal(n.innerHTML,undefined))
+
+ // Escape closes #eco cleanly when #modal is closed
+ dispatch('keydown',{key:'Escape',preventDefault(){}})
+ assert.equal(els.eco.open,false)
+
+ // Static CSS vh fallback check before dvh
+ assert(page.includes('height:min(88vh,900px);height:min(88dvh,900px)'))
+ assert(page.includes('height:100vh;height:100dvh'))
+
+ console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual, npm, palette, rail, theme/density, drawer/toast, statline, ecosystem OK')
 })

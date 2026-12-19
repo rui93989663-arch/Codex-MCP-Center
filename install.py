@@ -44,11 +44,12 @@ def install_antigravity(src, check_only=False):
         "name": "codex-mcp-center",
         "displayName": "MCP 管理中心",
         "version": VERSION,
-        "description": f"面向嵌入式、嘉立创 EDA、SolidWorks 与开发工具的 MCP 管理中心 v{VERSION}：支持双宿主原生管理（Antigravity / Codex）、工程工作台、配置时光机、预算护栏、只读硬件诊断、环境变量引导与团队清单。",
+        "description": f"本地多 Agent 生态中枢与 MCP 管理中心 v{VERSION}：覆盖 Codex / Antigravity / Claude Code / DeepSeek Harness / ~/.agents，提供 MCP 双宿主管理、Skills Hub 漂移检测与安全同步、规则/Hooks 透视、三维上下文总账、工程工作台、配置时光机与只读硬件诊断。",
         "logo": "assets/logo.svg",
         "repository": "https://github.com/rui93989663-arch/Codex-MCP-Center",
         "suggestedPrompts": [
             "打开 MCP 管理中心",
+            "打开 Agent 生态中枢，查看 Codex / Antigravity / Claude Code / DSH 的 Skills、规则与 MCP 总账",
             "检查我的 MCP 服务状态和上下文 token 预算",
             "使用只读硬件诊断检查本机 SolidWorks 和串口环境",
         ],

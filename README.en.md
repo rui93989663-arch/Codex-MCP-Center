@@ -1,10 +1,10 @@
 <img src="docs/logo.svg" width="84" alt="Codex MCP Center">
 
-# Codex MCP Center for Windows
+# Codex MCP Center · Multi-Agent Ecosystem Workbench
 
-[简体中文](README.md) · [Contribute a listing](CONTRIBUTING.md) · [Release notes](RELEASES.md)
+[简体中文](README.md) · [Multi-Agent Guide](docs/MULTI_AGENT.md) · [Antigravity Guide](docs/ANTIGRAVITY.md) · [Contribute a listing](CONTRIBUTING.md) · [Release notes](RELEASES.md)
 
-An unofficial local MCP App for desktop clients that support global sidebar entries. The interface is in Simplified Chinese. Browse 122 catalog entries (116 in the curated market), filter by setup method, bookmark tools, and switch named sets of user-wide MCP settings. The catalog focuses on firmware, EasyEDA Pro, SolidWorks and software development.
+An unofficial, offline-first local MCP App & multi-agent control plane for desktop clients that support global sidebar entries (Codex & Antigravity). The interface is in Simplified Chinese. Manage **MCP servers, Skills, Rules/Hooks, and Context Ledgers** across **Codex, Antigravity, Claude Code, DeepSeek Harness (dsh), and shared `~/.agents`**, alongside 122 catalog entries (116 in the curated market) focusing on firmware, EasyEDA Pro, SolidWorks and software development.
 
 ![Animated example: search and bookmark](docs/demo.svg)
 
@@ -12,13 +12,13 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-After release, v1.5.x–v2.1.x can update directly. For manual setup verify `Codex-MCP-Center-v2.2.0-Windows.zip`, extract to `center-220` and restart to open **MCP 管理中心 v2.2.0**.
+After release, v1.5.x–v2.2.x can update directly. For manual setup verify `Codex-MCP-Center-v2.3.0-Windows.zip`, extract to `center-230` and restart to open **MCP 管理中心 v2.3.0**.
 
 Checks prefer the installed Python `mcp` SDK (first page). Only import failure selects built-in dependency-free stdio discovery (initialize, initialized notification and tools/list, up to 20 pages or 2000 tools). No tools are called. Verify remote HTTPS in Codex. Budgets exclude unmeasured services and estimate declaration size, not conversation usage.
 
 Open 变更与报告 for changes and trends. Each successful check adds a sample. The installation root holds `journal.jsonl` and optional Markdown exports under `reports/`, separate from global configuration. Neither stores secrets, arguments, URLs, environment values or tool names. Undo remains single-step.
 
-**v2.2.0** · Introduces the **Probe Station** UI refresh (still single-file & 100% offline): zero-animation `Ctrl+K`/`⌘K` Command Palette, `/` quick search focus, Signal Rail telemetry bar with 4-state budget energy gauge and local config inspection, persisted system/light/dark theme & standard/compact density toggles, right-side inspector drawer, danger-toned confirmation dialogs, lightweight toasts, card micro-telemetry pills, and category chip counts. For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+**v2.3.0** · Adds the offline **Multi-Agent Ecosystem Hub** (`生态中枢` / `Ctrl+K` → 生态中枢) spanning **Codex, Antigravity, Claude Code, DeepSeek Harness, and `~/.agents`**: 5-source radar overview, Skills Hub with sha256 drift detection & atomic single-file `SKILL.md` sync (no-overwrite default, symlink/path-traversal/reserved-name guards), Rules & Hooks inspector (never opens `~/.claude/settings.json`), 3D Context Ledger (Rules + Skill Index + measured MCP), and secret-free Claude/DSH MCP import (`env_vars`-only) & `<SET_VALUE>` template export. See [docs/MULTI_AGENT.md](docs/MULTI_AGENT.md). For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
 
 Choose files or paste filenames under 识别工程. Review global changes and hardware/COM conflict warnings in 一键切换环境 and restart after confirming. 全量体检 and manual checks start enabled services, record startup latency (ms) and estimate tool declarations at four UTF-8 bytes per token (only retrieved pages when truncated), cached locally by config fingerprint. Missing `env_vars` names are flagged without reading secret values, and unreferenced `runtimes/` directories can be cleaned from the workbench.
 
