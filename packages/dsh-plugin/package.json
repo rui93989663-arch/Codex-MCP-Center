@@ -1,0 +1,72 @@
+{
+  "name": "dsh-mcp-ecosystem-hub",
+  "version": "2.3.1",
+  "description": "Multi-agent MCP, Skills, rules, hooks and context ledger workbench for DeepSeek Harness, Codex, Antigravity and Claude Code.",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rui93989663-arch/Codex-MCP-Center.git",
+    "directory": "packages/dsh-plugin"
+  },
+  "homepage": "https://github.com/rui93989663-arch/Codex-MCP-Center#readme",
+  "bugs": {
+    "url": "https://github.com/rui93989663-arch/Codex-MCP-Center/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "core",
+    "icon.svg",
+    "icon.png",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "sync-core": "node scripts/sync-core.mjs",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {},
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "mcp",
+    "model-context-protocol",
+    "multi-agent",
+    "skills",
+    "context-budget"
+  ],
+  "engines": {
+    "node": ">=20.18.0",
+    "dsh": ">=0.2.0-0 <0.4.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.2.0-0 <0.4.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh": {
+      "optional": true
+    }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  }
+}

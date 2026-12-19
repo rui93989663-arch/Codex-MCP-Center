@@ -1,0 +1,237 @@
+{
+  "probe-debug": {
+    "title": "Embedded Debugger",
+    "cat": "嵌入式",
+    "repo": "Adancurusul/embedded-debugger-mcp",
+    "stars": 231,
+    "desc": "probe-rs / OpenOCD 调试 Cortex-M、RISC-V 和 ESP32",
+    "guide": "安装 Windows 版本并配置探针。先分析已有 HardFault 日志；连接、暂停和复位都会影响实机。",
+    "icon": "chip"
+  },
+  "labwired": {
+    "title": "LabWired",
+    "cat": "嵌入式",
+    "repo": "w1ne/labwired-core",
+    "stars": 215,
+    "desc": "在虚拟开发板运行固件，复现异常并做回归测试",
+    "guide": "按 MCP 指南安装仿真工具链，先核对芯片及外设覆盖。仿真通过不能替代上板验收。",
+    "icon": "wave"
+  },
+  "serial-mcp": {
+    "title": "Serial MCP",
+    "cat": "嵌入式",
+    "repo": "qarnet/serial-mcp",
+    "stars": 24,
+    "desc": "读取 UART 串口日志，定位丢帧和协议错误",
+    "guide": "下载 Windows x64 程序，指定 COM 口和波特率。先只读抓取日志；发送数据或切换控制线可能触发设备动作。",
+    "icon": "plug"
+  },
+  "easyeda-agent": {
+    "title": "EasyEDA Agent",
+    "cat": "电子设计",
+    "repo": "zhoushoujianwork/easyeda-agent",
+    "stars": 1594,
+    "desc": "嘉立创 EDA 专业版 · 原理图检查、PCB 布局与走线",
+    "guide": "按仓库 mcp/README.md 配置 CLI、守护进程与 EDA 连接器。先对工程副本做布局检查，再人工复核 DRC。",
+    "icon": "pcb"
+  },
+  "jlcmcp": {
+    "title": "JLCEDA MCP",
+    "cat": "电子设计",
+    "repo": "hyl64/jlcmcp",
+    "stars": 297,
+    "desc": "通过嘉立创 EDA 官方桥接接口操控原理图和 PCB",
+    "guide": "社区项目。先启用 easyeda-api-skill Bridge，再配置本地服务。可执行 EDA API，请避免多套桥接同时写板。",
+    "icon": "trace"
+  },
+  "easyeda-copilot": {
+    "title": "EasyEDA Copilot",
+    "cat": "电子设计",
+    "repo": "biosshot/easyeda-copilot",
+    "stars": 241,
+    "desc": "嘉立创 EDA 专业版 · 元件与原理图整理",
+    "guide": "先在专业版扩展管理器导入配套扩展。添加只注册 MCP 端，修改文档前请保存工程副本。",
+    "icon": "pcb",
+    "pkg": "easyeda-copilot-mcp@1.3.3"
+  },
+  "kicad-mcp": {
+    "title": "KiCad MCP Server",
+    "cat": "电子设计",
+    "repo": "mixelpixx/KiCAD-MCP-Server",
+    "stars": 3983,
+    "desc": "KiCad 原理图与板级设计自动化",
+    "guide": "需要 KiCad 和仓库指定的 Python、Node 环境。不是嘉立创 EDA 插件，不能直接编辑嘉立创原生工程。",
+    "icon": "trace"
+  },
+  "sw-automation": {
+    "title": "SolidWorks Automation",
+    "cat": "机械设计",
+    "repo": "wzyn20051216/solidworks-automation-skill",
+    "stars": 3350,
+    "desc": "SolidWorks 零件、装配体、工程图及开放格式处理",
+    "guide": "仓库含 Skill 和独立 MCP。按 mcp-server/README.md 配置 Python 3.10+，Windows 下先启动 SW 2026 完成 COM 注册。串行使用，避免多实例写入。",
+    "icon": "cube"
+  },
+  "sw-ts": {
+    "title": "SolidWorks MCP · TS",
+    "cat": "机械设计",
+    "repo": "vespo92/SolidworksMCP-TS",
+    "stars": 262,
+    "desc": "Node.js 通过 COM 调用 SolidWorks，自动创建模型",
+    "guide": "Windows 10/11 与本地 SW。按仓库说明在本机编译 winax 原生模块，不能仅用全局 npm 安装。",
+    "icon": "layers"
+  },
+  "sw-python": {
+    "title": "SolidWorks MCP · Python",
+    "cat": "机械设计",
+    "repo": "alisamsam/Solidworks-MCP",
+    "stars": 254,
+    "desc": "使用 Python 驱动 SolidWorks 建模与装配",
+    "guide": "Windows 和已安装的 SW。创建隔离环境安装 requirements.txt，再配置本地启动路径。先用空白零件验证。",
+    "icon": "cube"
+  },
+  "freecad": {
+    "title": "FreeCAD MCP",
+    "cat": "机械设计",
+    "repo": "neka-nat/freecad-mcp",
+    "stars": 3800,
+    "desc": "FreeCAD 参数化建模，适合开放格式协作",
+    "guide": "需 FreeCAD 及配套插件。非 SW 原生接口；中性格式转换不保证保留配合与特征树。",
+    "icon": "layers"
+  },
+  "github": {
+    "title": "GitHub MCP",
+    "cat": "开发工具",
+    "repo": "github/github-mcp-server",
+    "stars": 35340,
+    "desc": "仓库、Issue、PR 与代码审查",
+    "guide": "按官方说明使用 OAuth 或本地服务，优先只读授权。不要把令牌粘贴进聊天。",
+    "icon": "branch"
+  },
+  "serena": {
+    "title": "Serena",
+    "cat": "开发工具",
+    "repo": "oraios/serena",
+    "stars": 32300,
+    "desc": "用语言服务器定位符号、追踪引用和重构代码",
+    "guide": "配置项目根目录与语言服务器。STM32 C/C++ 项目先准备编译数据库并核对头文件路径。可修改源码。",
+    "icon": "code"
+  },
+  "markitdown": {
+    "title": "MarkItDown",
+    "cat": "开发工具",
+    "repo": "microsoft/markitdown",
+    "stars": 202400,
+    "desc": "将芯片手册、Word 和 PDF 转换为 Markdown",
+    "guide": "安装 markitdown-mcp 子包。限制输入文件范围；寄存器表、上下标和电气参数请回查原文。",
+    "icon": "book"
+  },
+  "next-devtools": {
+    "title": "Next.js DevTools",
+    "cat": "开发工具",
+    "repo": "vercel/next-devtools-mcp",
+    "stars": 836,
+    "desc": "定位 Next.js 开发服务器的构建及运行异常",
+    "guide": "需要本地 Next.js 开发项目。仅在可信开发环境使用，日志可能包含项目数据。",
+    "icon": "code",
+    "pkg": "next-devtools-mcp@0.4.2"
+  },
+  "eslint": {
+    "title": "ESLint",
+    "cat": "开发工具",
+    "repo": "eslint/rewrite",
+    "stars": 354,
+    "desc": "检查 JavaScript 和 TypeScript 项目规则",
+    "guide": "需要项目 ESLint 配置。加载项目配置可能执行代码，仅用于可信仓库。",
+    "icon": "code",
+    "pkg": "@eslint/mcp@0.3.17"
+  },
+  "svelte": {
+    "title": "Svelte MCP",
+    "cat": "开发工具",
+    "repo": "sveltejs/ai-tools",
+    "stars": 353,
+    "desc": "检索 Svelte 文档并检查组件代码",
+    "guide": "适用于 Svelte 和 SvelteKit。文档查询可能联网，避免传入私有源码。",
+    "icon": "code",
+    "pkg": "@sveltejs/mcp@0.1.31"
+  },
+  "git-local": {
+    "title": "Git · 本地仓库",
+    "cat": "开发工具",
+    "repo": "modelcontextprotocol/servers",
+    "stars": 93000,
+    "desc": "检查本地 Git 状态、提交历史及差异",
+    "guide": "按 src/git 指南安装 mcp-server-git 并限定仓库路径。包含写操作，提交和切换分支前确认工作区状态。",
+    "icon": "branch"
+  },
+  "fetch": {
+    "title": "Fetch",
+    "cat": "开发工具",
+    "repo": "modelcontextprotocol/servers",
+    "stars": 93000,
+    "desc": "获取网页并提取芯片文档或 API 参考文本",
+    "guide": "按 src/fetch 指南安装 mcp-server-fetch。只访问可信公开网址，不传递内部地址和凭证。",
+    "icon": "book"
+  },
+  "context7": {
+    "repo": "upstash/context7",
+    "stars": 66500,
+    "icon": "book",
+    "guide": "查询对应版本的 API 和用法。请求可发送至外部服务，请勿提供密钥。"
+  },
+  "playwright": {
+    "repo": "microsoft/playwright-mcp",
+    "stars": 41156,
+    "icon": "browser",
+    "guide": "适合自动化测试与交互复现。建议使用隔离的浏览器配置，避免操作个人账号。"
+  },
+  "memory": {
+    "repo": "modelcontextprotocol/servers",
+    "stars": 93000,
+    "icon": "layers",
+    "guide": "参考 src/memory。持久化实体与关系，注意指定存储位置，不记录令牌。"
+  },
+  "sequential-thinking": {
+    "repo": "modelcontextprotocol/servers",
+    "stars": 93000,
+    "icon": "branch",
+    "guide": "参考 src/sequentialthinking。适合拆分调试步骤，不提供实机测量。"
+  },
+  "chrome-devtools": {
+    "repo": "ChromeDevTools/chrome-devtools-mcp",
+    "stars": 63800,
+    "icon": "browser",
+    "guide": "客户端提供。可检查网络、性能与页面状态，调试前确认浏览器上下文。"
+  },
+  "solidworks": {
+    "repo": "HarrierPigeon/Solidworks-MCP-Server",
+    "stars": 58,
+    "icon": "cube",
+    "guide": "本机配置对应的 Python 服务。先打开 SolidWorks，检测通过不代表 COM 或模型修改通过。"
+  },
+  "easyeda-pro": {
+    "repo": "VLab-Software/easyeda_mcp",
+    "stars": 75,
+    "icon": "pcb",
+    "guide": "本机 VLab 服务。配套 EDA 扩展需单独连接，MCP 握手不代表已连接当前 PCB。"
+  },
+  "embedded-debugger": {
+    "repo": "Klievan/jlink-mcp",
+    "stars": 58,
+    "icon": "chip",
+    "guide": "本机 J-Link 服务。核对驱动、目标电压与芯片型号。不得仅凭连接状态执行烧录。"
+  },
+  "platformio": {
+    "repo": "powerdragonfire/platformio.mcp",
+    "stars": 11,
+    "icon": "wave",
+    "guide": "本机按 build_only 策略使用，适合检查构建错误；不要为编译开放烧录权限。"
+  },
+  "stm32cubemx": {
+    "repo": "Wafleem/stm32cubemx_mcp",
+    "stars": 8,
+    "icon": "chip",
+    "guide": "通过插件提供，先核对 CubeMX 及 IOC 文件。生成代码前保留工程副本。"
+  }
+}

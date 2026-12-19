@@ -1,0 +1,185 @@
+{
+ "zeraissh-stm32-gdb-mcp": [
+  "py",
+  "stm32-gdb-mcp==0.16.0",
+  "stm32-gdb-mcp"
+ ],
+ "robotmcp-ros-mcp-server": [
+  "py",
+  "ros-mcp==3.1.2",
+  "ros-mcp"
+ ],
+ "es617-serial-mcp-server": [
+  "py",
+  "serial-mcp-server==0.1.3",
+  "serial_mcp"
+ ],
+ "hjbaard-solidworks-mcp": [
+  "py",
+  "solidworks-mcp==0.22.0",
+  "solidworks-mcp"
+ ],
+ "andrewbartels1-solidworksmcp-python": [
+  "py",
+  "solidworks-mcp-python==2.2.0",
+  "solidworks-mcp-python",
+  "--year",
+  "2026"
+ ],
+ "mwdandoms-swforge": [
+  "py",
+  "swforge[mcp]==2.0.0",
+  "solidworks-swforge"
+ ],
+ "freecad": [
+  "py",
+  "freecad-mcp==0.1.34",
+  "freecad-mcp"
+ ],
+ "ahujasid-mcp-for-blender": [
+  "py",
+  "mcp-for-blender==2.6.7",
+  "mcp-for-blender"
+ ],
+ "git-local": [
+  "py",
+  "mcp-server-git==2026.12.11",
+  "mcp-server-git"
+ ],
+ "fetch": [
+  "py",
+  "mcp-server-fetch==2026.12.11",
+  "mcp-server-fetch"
+ ],
+ "markitdown": [
+  "py",
+  "markitdown-mcp==0.0.1a9",
+  "markitdown-mcp"
+ ],
+ "jgravelle-jcodemunch-mcp": [
+  "py",
+  "jcodemunch-mcp==1.108.552",
+  "jcodemunch-mcp"
+ ],
+ "haris-musa-excel-mcp-server": [
+  "py",
+  "excel-mcp-server==2.5.4",
+  "excel-mcp-server",
+  "stdio"
+ ],
+ "nickclyde-duckduckgo-mcp-server": [
+  "py",
+  "duckduckgo-mcp-server==0.7.0",
+  "duckduckgo-mcp-server"
+ ],
+ "blazickjp-arxiv-mcp-server": [
+  "py",
+  "arxiv-mcp-server==0.8.2",
+  "arxiv-mcp-server"
+ ],
+ "openags-paper-search-mcp": [
+  "py",
+  "paper-search-mcp==0.1.4",
+  "paper-search-mcp"
+ ],
+ "ckreiling-mcp-server-docker": [
+  "py",
+  "mcp-server-docker==0.3.0",
+  "mcp-server-docker"
+ ],
+ "sooperset-mcp-atlassian": [
+  "py",
+  "mcp-atlassian==0.24.10",
+  "mcp-atlassian"
+ ],
+ "crystaldba-postgres-mcp": [
+  "py",
+  "postgres-mcp==0.3.0",
+  "postgres-mcp"
+ ],
+ "motherduckdb-mcp-server-motherduck": [
+  "py",
+  "mcp-server-motherduck==1.1.1",
+  "mcp-server-motherduck"
+ ],
+ "platformio": [
+  "py",
+  "platformio.mcp==0.9.0",
+  "platformio.mcp"
+ ],
+ "sw-automation": [
+  "gitpy",
+  "da7e254d531fb3b259eb43ccbcbf2b13ba4e6eee",
+  "mcp-server/server.py",
+  "requirements.txt",
+  "mcp-server/requirements.txt"
+ ],
+ "sw-python": [
+  "gitpy",
+  "ee8f42a1a919af5e0fa8d1dcd24270c9983ce027",
+  "solidworks_mcp_server.py",
+  "requirements.txt"
+ ],
+ "shieldyguy-stm32-mcp": [
+  "gitpy",
+  "17fa980686ccc65eb843302fc5eb69418de8ce94",
+  "-m",
+  "stm32_mcp.server"
+ ],
+ "easyeda-agent": [
+  "gitjs",
+  "c19e269acee1337623a4f5bff6eadd6fab47fb88",
+  "mcp",
+  "src/server.mjs"
+ ],
+ "jlcmcp": [
+  "gitjs",
+  "5e53ddaa07e1763de6c1b17a82aafa2cb1476d4b",
+  ".",
+  "dist/index.js",
+  "build"
+ ],
+ "hardware-mcp-arduino-mcp-server": [
+  "gitjs",
+  "c020098a05b0d259320df2756fde09e7ca6fecc0",
+  ".",
+  "build/index.js",
+  "build"
+ ],
+ "byteask-byteask-embedded-mcp": [
+  "http",
+  "https://mcp.byteask.ai/mcp"
+ ],
+ "github": [
+  "http",
+  "https://api.githubcopilot.com/mcp/"
+ ],
+ "cloudflare-mcp-server-cloudflare": [
+  "http",
+  "https://docs.mcp.cloudflare.com/mcp"
+ ],
+ "atlassian-atlassian-mcp-server": [
+  "http",
+  "https://mcp.atlassian.com/v1/mcp"
+ ],
+ "makenotion-notion-mcp-server": [
+  "http",
+  "https://mcp.notion.com/mcp"
+ ],
+ "supabase-mcp": [
+  "http",
+  "https://mcp.supabase.com/mcp?read_only=true"
+ ],
+ "neondatabase-mcp-server-neon": [
+  "http",
+  "https://mcp.neon.tech/mcp"
+ ],
+ "exa-labs-exa-mcp-server": [
+  "http",
+  "https://mcp.exa.ai/mcp"
+ ],
+ "firecrawl-firecrawl-mcp-server": [
+  "http",
+  "https://mcp.firecrawl.dev/mcp"
+ ]
+}

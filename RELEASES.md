@@ -1,3 +1,16 @@
+# v2.3.1 · DeepSeek Harness Plugin Package
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.3.1) 获取 `Codex-MCP-Center-v2.3.1-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。DSH 用户可直接安装同一 Release 附带的 `dsh-mcp-ecosystem-hub-2.3.1.tgz`。
+
+- **DeepSeek Harness (`dsh`) 原生插件适配包（`packages/dsh-plugin`）**：新增零 npm 依赖、零原生编译构建的 DSH Cordis 插件 `dsh-mcp-ecosystem-hub`（含 `dsh.bundle` manifest、`cordis.patch.yml`、仅限本机回环的 `/mcp-ecosystem-hub/*` HTTP 桥接与免构建 Web Settings 侧栏页面「MCP 生态中枢」），在 DSH Web 内直接运行完整「探针台」UI 与多 Agent 生态中枢，自动优先使用 DSH 内置 Python 运行时。
+- **DSH 插件市场发行支持**：CI 自动运行 `packages/dsh-plugin/test/run.mjs`（校验核心文件同步、真实 Node→Python 桥接、回环限制与客户端槽位注册），Release 自动附带预打包 `dsh-mcp-ecosystem-hub-2.3.1.tgz` 与 180×180 位图图标 `icon.png`，兼容 `awesome-dsh-plugin` / `dsh-market` 收录规范；不改变 `updater.FILES`（仍为 14 项），Codex / Antigravity 热更新零影响。
+
+Adds an official zero-dependency **DeepSeek Harness (`dsh`) plugin subpackage** (`packages/dsh-plugin`, package `dsh-mcp-ecosystem-hub`) with `dsh.bundle` / `cordis.patch.yml`, a loopback-only HTTP-to-Python bridge (auto-preferring DSH's bundled Python), and a build-free DSH Web Settings page embedding the full Probe Station & Multi-Agent Ecosystem Hub. CI runs end-to-end plugin tests on Windows & Ubuntu and attaches a ready-to-install `dsh-mcp-ecosystem-hub-2.3.1.tgz` tarball to the GitHub Release while keeping `updater.FILES` unchanged at 14 files.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.1/docs/INSTALL.md) · [多 Agent 生态中枢指南 / Multi-Agent Guide](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.1/docs/MULTI_AGENT.md) · [DSH 插件说明 / DSH Plugin](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.1/packages/dsh-plugin/README.md)
+
 # v2.3.0 · Multi-Agent Ecosystem Hub
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
