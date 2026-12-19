@@ -1,3 +1,15 @@
+# v2.1.1 · Auto-Update Hotfix
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.1.1) 获取 `Codex-MCP-Center-v2.1.1-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+- **紧急修复跨版本自动更新崩溃**：将 `ag_server.py` 从 Codex `updater.FILES` 移出（仍由 `install.py --target antigravity` 完整安装），并在 `center.BUILD` 中增加文件存在性防护，彻底解决从 `v2.0.x` 自动升级至 `v2.1.0` 时因缺少 `ag_server.py` 导致启动报错的问题。
+
+Hotfix for cross-version auto-update crash when upgrading from `v2.0.x` to `v2.1.0`: moves `ag_server.py` out of Codex `updater.FILES` (still installed by `install.py --target antigravity`) and guards `center.BUILD` against missing optional files.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.1.1/docs/INSTALL.md)
+
 # v2.1.0 · Antigravity Installer, Env Drawer & Smart Switch
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

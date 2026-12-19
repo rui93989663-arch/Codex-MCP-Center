@@ -12,13 +12,13 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-After release, v1.5.x–v2.0.x can update directly. For manual setup verify `Codex-MCP-Center-v2.1.0-Windows.zip`, extract to `center-210` and restart to open **MCP 管理中心 v2.1.0**.
+After release, v1.5.x–v2.1.x can update directly. For manual setup verify `Codex-MCP-Center-v2.1.1-Windows.zip`, extract to `center-211` and restart to open **MCP 管理中心 v2.1.1**.
 
 Checks prefer the installed Python `mcp` SDK (first page). Only import failure selects built-in dependency-free stdio discovery (initialize, initialized notification and tools/list, up to 20 pages or 2000 tools). No tools are called. Verify remote HTTPS in Codex. Budgets exclude unmeasured services and estimate declaration size, not conversation usage.
 
 Open 变更与报告 for changes and trends. Each successful check adds a sample. The installation root holds `journal.jsonl` and optional Markdown exports under `reports/`, separate from global configuration. Neither stores secrets, arguments, URLs, environment values or tool names. Undo remains single-step.
 
-**v2.1.0** · Adds one-click Antigravity plugin install (`python -I install.py --target antigravity|all`, see [docs/ANTIGRAVITY.md](docs/ANTIGRAVITY.md)), secret-free guided environment variable setup (`center_env`), Smart Minimal Enable Set in switch preview, and `enable_all` sync polish with Antigravity `tools disabled` guidance. For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+**v2.1.1** · Hotfix for cross-version auto-update crash when upgrading from `v2.0.x` to `v2.1.0`: moves `ag_server.py` out of Codex `updater.FILES` (still installed by `install.py --target antigravity|all`, see [docs/ANTIGRAVITY.md](docs/ANTIGRAVITY.md)) and guards `center.BUILD` against missing optional files. For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
 
 Choose files or paste filenames under 识别工程. Review global changes and hardware/COM conflict warnings in 一键切换环境 and restart after confirming. 全量体检 and manual checks start enabled services, record startup latency (ms) and estimate tool declarations at four UTF-8 bytes per token (only retrieved pages when truncated), cached locally by config fingerprint. Missing `env_vars` names are flagged without reading secret values, and unreferenced `runtimes/` directories can be cleaned from the workbench.
 

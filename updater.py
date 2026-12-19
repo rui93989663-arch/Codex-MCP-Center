@@ -3,10 +3,10 @@ import hashlib, io, json, os, re, tempfile, time, urllib.request, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 CODE = Path(__file__).resolve().parent
 ROOT = CODE.parent.parent if CODE.parent.name == "versions" else CODE
-FILES = "server.py ag_server.py center.py updater.py library.py deploy.py community.py handshake.py doctor.py clients.py scenes.json recipes.json market.json catalog.json index.html".split()
+FILES = "server.py center.py updater.py library.py deploy.py community.py handshake.py doctor.py clients.py scenes.json recipes.json market.json catalog.json index.html".split()
 URL = "https://github.com/rui93989663-arch/Codex-MCP-Center/releases/"
 PREFIX = "Codex-MCP-Center/"
 

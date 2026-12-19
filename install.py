@@ -33,7 +33,7 @@ def install_antigravity(src, check_only=False):
         return
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "assets").mkdir(exist_ok=True)
-    for name in FILES:
+    for name in [*FILES, "ag_server.py"]:
         shutil.copyfile(src / name, dest / name)
     if (src / "README.md").is_file():
         shutil.copyfile(src / "README.md", dest / "README.md")

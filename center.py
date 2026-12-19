@@ -15,8 +15,8 @@ EXCLUDED_IDS = ("sidebar-probe", "mcp-center", "codex-mcp-center_center")
 TITLE = "MCP 管理中心"
 # A new resource identity prevents old sidebar documents surviving an upgrade.
 SCENES=json.loads((CODE/"scenes.json").read_text("utf8"))
-BUILD = hashlib.sha256(b"".join((CODE/f).read_bytes() for f in
-    ("handshake.py","doctor.py","clients.py","scenes.json","index.html","catalog.json","market.json","library.py","center.py","server.py","ag_server.py","recipes.json","deploy.py","community.py"))).hexdigest()[:12]
+BUILD = hashlib.sha256(b"".join((CODE/f).read_bytes() if (CODE/f).is_file() else b"" for f in
+    ("handshake.py","doctor.py","clients.py","scenes.json","index.html","catalog.json","market.json","library.py","center.py","server.py","recipes.json","deploy.py","community.py"))).hexdigest()[:12]
 URI = f"ui://sidebar-probe/center-{VERSION}-{BUILD}.html"
 DATA = {
  "easyeda-pro": ("嘉立创 EDA", "电子设计", "原理图、元件和 PCB 设计辅助"),
