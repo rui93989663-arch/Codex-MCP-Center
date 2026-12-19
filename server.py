@@ -4,16 +4,16 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from center import SCENES,CODE,TITLE,URI,VERSION,snapshot,action
 resource={"uri":URI,"name":TITLE,"mimeType":"text/html;profile=mcp-app"}
 tools=[]
-for op in ["open","list","test","on","off","add","undo","favorite","profile","unprofile","apply","switch","lookup","import","latest","update","remove","deploy","status","channel","sync","upgrade","clean","budget","restore","doctor","manifest","migrate","report"]:
+for op in ["open","list","harness","test","on","off","add","undo","favorite","profile","unprofile","apply","switch","lookup","import","latest","update","remove","deploy","status","channel","sync","upgrade","clean","budget","restore","doctor","manifest","migrate","report"]:
     ui={"visibility":["app"],"resourceUri":URI}
     meta={"ui":ui}
     if op=="open":
         meta["openai/ui"]={"entrypoints":[{"type":"global"}]}
-    write=op not in ("open","list","test","latest","lookup","status","report","doctor","manifest")
+    write=op not in ("open","list","harness","test","latest","lookup","status","report","doctor","manifest")
     schema={"type":"object","properties":{},"additionalProperties":False}
     if op=="report":
         schema["properties"]["save"]={"type":"string"}
-    elif op in ("doctor","manifest"):
+    elif op in ("doctor","manifest","harness"):
         schema.update(properties={"key":{"type":"string"},"target":{"type":"string"}}, required=["key"])
     elif op not in ("open","list","clean"):
         keys=["rev"] if op=="undo" else ["key","rev"]
@@ -25,6 +25,7 @@ for op in ["open","list","test","on","off","add","undo","favorite","profile","un
         schema.update(properties={"rev":{"type":"string"}}, required=["rev"])
     tools.append({"name":"center_"+op,"title":TITLE+" v"+VERSION if op=="open" else TITLE+" · "+op,
         "description":{"add":"注册精选 npm 服务，启动时会下载并执行软件","test":"启动已配置服务检查 MCP 握手",
+        "harness":"切换当前管理的宿主环境（codex 或 antigravity）",
         "on":"启用服务","off":"停用服务","undo":"还原最近一次配置","profile":"保存或覆盖当前组合","unprofile":"删除已保存组合","apply":"切换全局组合",
         "switch":"批量切换已安装服务的用户级启停状态","favorite":"切换收藏","lookup":"查询 GitHub 和 npm","import":"导入目录","remove":"移除服务配置",
         "deploy":"下载、构建并注册固定来源的第三方服务或注册远程 URL","channel":"订阅或取消公共目录","sync":"同步公共目录元数据",

@@ -6,8 +6,12 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from updater import CODE, ROOT as BASE, VERSION, control
+HARNESS = "codex"
 CFG = BASE.parents[1] / "config.toml"
+AG_CFG = Path(os.environ.get("ANTIGRAVITY_CONFIG") or (Path.home() / ".gemini" / "config" / "mcp_config.json")).resolve()
+AG_PLUGINS = Path(os.environ.get("ANTIGRAVITY_PLUGINS") or (Path.home() / ".gemini" / "config" / "plugins")).resolve()
 BACK = BASE / "backups"
+EXCLUDED_IDS = ("sidebar-probe", "mcp-center", "codex-mcp-center_center")
 TITLE = "MCP 管理中心"
 # A new resource identity prevents old sidebar documents surviving an upgrade.
 SCENES=json.loads((CODE/"scenes.json").read_text("utf8"))
@@ -47,8 +51,83 @@ def digest(raw):
 def fingerprint(v):
     return digest(json.dumps(v,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode("utf8"))[:16]
 
+def active_cfg():
+    return AG_CFG if HARNESS == "antigravity" else CFG
+
+def snap_ext():
+    return "json" if HARNESS == "antigravity" else "toml"
+
+def read_cfg_bytes():
+    path = active_cfg()
+    if HARNESS == "antigravity" and (not path.is_file() or path.stat().st_size == 0):
+        return b'{"mcpServers":{}}\n'
+    return path.read_bytes()
+
 def read(raw):
+    if HARNESS == "antigravity":
+        text = raw.decode("utf-8-sig").strip()
+        doc = json.loads(text) if text else {}
+        src = doc.get("mcpServers", {}) if isinstance(doc, dict) else {}
+        out = {}
+        if isinstance(src, dict):
+            for k, v in src.items():
+                if not isinstance(k, str) or not isinstance(v, dict):
+                    continue
+                norm = {}
+                url = v.get("url") or v.get("serverUrl")
+                if isinstance(url, str) and url.strip():
+                    norm["url"] = url.strip()
+                if isinstance(v.get("command"), str) and v["command"].strip():
+                    norm["command"] = v["command"].strip()
+                if isinstance(v.get("args"), list):
+                    norm["args"] = [str(x) for x in v["args"]]
+                if isinstance(v.get("cwd"), str) and v["cwd"].strip():
+                    norm["cwd"] = v["cwd"].strip()
+                if isinstance(v.get("env"), dict):
+                    norm["env"] = {str(ek): str(ev) for ek, ev in v["env"].items()}
+                if isinstance(v.get("env_vars"), list):
+                    norm["env_vars"] = [str(x) for x in v["env_vars"]]
+                norm["enabled"] = not bool(v.get("disabled", False))
+                out[k] = norm
+        return {"mcp_servers": out}
     return tomllib.loads(raw.decode("utf-8-sig"))
+
+def _ag_extras():
+    found = {}
+    if not AG_PLUGINS.is_dir():
+        return found
+    for mc in sorted(AG_PLUGINS.glob("*/mcp_config.json")):
+        plug = mc.parent.name
+        if plug == "codex-mcp-center":
+            continue
+        try:
+            doc = json.loads(mc.read_text("utf-8-sig"))
+            for sid, scfg in (doc.get("mcpServers") or {}).items():
+                if isinstance(sid, str) and isinstance(scfg, dict):
+                    found[f"{plug}_{sid}"] = not bool(scfg.get("disabled", False))
+        except Exception:
+            continue
+    return found
+
+def _refresh_ag_mcp(server_name=""):
+    addr = os.environ.get("ANTIGRAVITY_LS_ADDRESS")
+    if not addr:
+        return
+    try:
+        import urllib.request
+        payload = json.dumps({"serverName": server_name} if server_name else {}).encode("utf8")
+        headers = {"Content-Type": "application/json"}
+        token = os.environ.get("ANTIGRAVITY_CSRF_TOKEN")
+        if token:
+            headers["x-codeium-csrf-token"] = token
+        req = urllib.request.Request(
+            f"http://{addr}/exa.language_server_pb.LanguageServerService/RefreshMcpServers",
+            data=payload, headers=headers, method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=1.5):
+            pass
+    except Exception:
+        pass
 
 def cli_path():
     # WindowsApps permits opening a known package path but not listing the root.
@@ -66,6 +145,8 @@ def cli_path():
     return Path(exe)
 
 def extras():
+    if HARNESS == "antigravity":
+        return _ag_extras()
     kwargs={"creationflags":0x08000000} if os.name=="nt" else {}
     result = subprocess.run([cli_path(),"mcp","list","--json"], cwd=BASE, capture_output=True,
                             stdin=subprocess.DEVNULL, timeout=12, check=True, **kwargs)
@@ -214,7 +295,7 @@ def journal(raw,op=None,out=None,key="",sample=None):
                    total={k:budget[k] for k in COUNTS})
         if len(events)>start:rotate(path,events)
         history=[{**{k:e[k] for k in ("ts","op","source","keys","changes","config_rev")},
-                  "restorable":(BACK/"snaps"/(e["config_rev"]+".toml")).is_file()}
+                  "restorable":(BACK/"snaps"/(e["config_rev"]+"."+snap_ext())).is_file()}
                  for e in events if e["op"] not in ("check","baseline")]
         trend=[dict(ts=e["ts"],**{k:e["total"][k] for k in COUNTS}) for e in events if e["op"]=="check"]
         return history[-10:],trend[-10:]
@@ -231,7 +312,7 @@ def snapshot(record_check=False):
     for item in feed.get("items",[]):
         if item["repo"].lower() not in known:
             catalog["community-"+digest(item["repo"].encode())[:16]]={**item,"community":True,"guide":"仅为社区推荐。请检查上游源码与安装说明；订阅不会自动执行代码。"}
-    raw = CFG.read_bytes()
+    raw = read_cfg_bytes()
     servers = read(raw).get("mcp_servers",{})
     try:
         other = {} if record_check else extras()
@@ -242,7 +323,7 @@ def snapshot(record_check=False):
         other, warn = {}, f"插件列表加载失败（{reason}），当前仅显示用户配置和精选目录。请刷新重试。"
     rows = []
     for k in dict.fromkeys([*DATA,*servers,*other,*catalog]):
-        if k in ("sidebar-probe","mcp-center") or not (k in servers or k in other or k in catalog):
+        if k in EXCLUDED_IDS or not (k in servers or k in other or k in catalog):
             continue
         v = servers.get(k,{})
         installed = k in servers or k in other
@@ -280,7 +361,7 @@ def snapshot(record_check=False):
     budget=budget_for(rows,checks)
     history,trend=[],[]
     with JOURNAL_MUTEX, journal_lock() as lock:
-        if lock and CFG.read_bytes()==raw:
+        if lock and read_cfg_bytes()==raw:
             history,trend=journal(raw,sample=(checks,budget) if record_check else None)
     if record_check:
         return dict(budget=budget,trend=trend)
@@ -301,7 +382,7 @@ def snapshot(record_check=False):
             continue
     budget_limit=prefs.get("budget_limit",0)
     if type(budget_limit) is not int or budget_limit<0:budget_limit=0
-    return dict(budget=budget,budget_limit=budget_limit,history=history,trend=trend,rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],
+    return dict(harness=HARNESS,available_harnesses=["antigravity","codex"],budget=budget,budget_limit=budget_limit,history=history,trend=trend,rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],
                 channel=feed.get("source",""),running=running,environment=preflight(),interrupted=interrupted,
                 checks=checks,orphans=orphans)
 
@@ -317,7 +398,49 @@ def _format_server_block(k,cfg,nl):
             block+=json.dumps(str(ek),ensure_ascii=False)+' = '+json.dumps(str(ev),ensure_ascii=False)+nl
     return block
 
+def _change_ag(raw,k,op,target=None):
+    bom=raw.startswith(b"\xef\xbb\xbf")
+    text=raw.decode("utf-8-sig").strip()
+    doc=json.loads(text) if text else {}
+    if not isinstance(doc,dict):raise ValueError
+    servers=doc.setdefault("mcpServers",{})
+    if not isinstance(servers,dict):raise ValueError
+    pkg=PACK.get(k) or lib.prefs(BASE)["imports"].get(k,{}).get("pkg")
+    if op=="migrate":
+        if k in servers or not isinstance(target,dict) or not re.fullmatch(r"[\w-]+",k):raise ValueError
+        servers[k]=dict(target)
+    elif op=="deploy":
+        if k in servers or k not in deploy.PLANS:raise ValueError
+        cfg=deploy.config(k)
+        ag_entry={}
+        if "url" in cfg:ag_entry["serverUrl"]=cfg["url"]
+        else:
+            for field in ("command","args","cwd","env"):
+                if field in cfg:ag_entry[field]=cfg[field]
+        servers[k]=ag_entry
+    elif op=="remove":
+        if k not in servers:raise ValueError
+        del servers[k]
+    elif op=="update":
+        if not pkg or not target or k not in servers:raise ValueError
+        args=servers[k].get("args",[])
+        if len(args)!=2 or args[0]!="-y":raise ValueError
+        servers[k]["args"]=["-y",target]
+    elif op=="add":
+        if not pkg or k in servers or not deploy.which_tool("npx"):raise ValueError
+        servers[k]={"command":"npx","args":["-y",pkg]}
+    else:
+        if k in EXCLUDED_IDS or k=="node_repl" or not re.fullmatch(r"[\w-]+",k) or op not in ("on","off"):
+            raise ValueError
+        if k not in servers:raise ValueError
+        if op=="on":servers[k].pop("disabled",None)
+        else:servers[k]["disabled"]=True
+    out=(json.dumps(doc,ensure_ascii=False,indent=2)+"\n").encode("utf8")
+    return b"\xef\xbb\xbf"+out if bom else out
+
 def change(raw,k,op,target=None):
+    if HARNESS=="antigravity":
+        return _change_ag(raw,k,op,target)
     data=read(raw)
     servers=data["mcp_servers"]
     bom=raw.startswith(b"\xef\xbb\xbf")
@@ -390,27 +513,32 @@ def save(raw,out,op,key=""):
     BACK.mkdir(exist_ok=True)
     snaps=BACK/"snaps"
     snaps.mkdir(exist_ok=True)
+    target_cfg=active_cfg()
+    target_cfg.parent.mkdir(parents=True,exist_ok=True)
+    ext=snap_ext()
     with (BACK/"lock").open("a+b") as lock:
         updater.lock_file(lock)
-        if CFG.is_symlink() or CFG.read_bytes()!=raw:
+        if target_cfg.is_symlink() or read_cfg_bytes()!=raw:
             raise ValueError
         read(out)
-        with tempfile.NamedTemporaryFile(dir=CFG.parent,delete=False) as f:
+        with tempfile.NamedTemporaryFile(dir=target_cfg.parent,delete=False) as f:
             f.write(out)
         try:
             raw_rev=digest(raw)
             out_rev=digest(out)
             (BACK/out_rev).write_bytes(raw)
-            (snaps/(raw_rev+".toml")).write_bytes(raw)
-            (snaps/(out_rev+".toml")).write_bytes(out)
-            if CFG.read_bytes()!=raw:
+            (snaps/(raw_rev+"."+ext)).write_bytes(raw)
+            (snaps/(out_rev+"."+ext)).write_bytes(out)
+            if read_cfg_bytes()!=raw:
                 raise ValueError
             with JOURNAL_MUTEX, journal_lock() as audit:
-                if CFG.read_bytes()!=raw:raise ValueError
-                os.replace(f.name,CFG)
+                if read_cfg_bytes()!=raw:raise ValueError
+                os.replace(f.name,target_cfg)
                 if audit:journal(raw,op,out,key)
             _prune_dir(BACK,exclude=("lock",))
             _prune_dir(snaps)
+            if HARNESS=="antigravity":
+                _refresh_ag_mcp(key if isinstance(key,str) and re.fullmatch(r"[\w-]+",key) else "")
         finally:
             Path(f.name).unlink(missing_ok=True)
 
@@ -494,8 +622,14 @@ def report(save):
     return result
 
 def action(a):
+    global HARNESS
     op=a.get("op","list")
     if op=="report":return report(a.get("save")=="1")
+    if op=="harness":
+        target_h=a.get("key","")
+        if target_h not in ("codex","antigravity"):raise ValueError
+        HARNESS=target_h
+        return snapshot()
     if op=="list":
         return snapshot()
     k=a.get("key","")
@@ -503,15 +637,15 @@ def action(a):
         return control(k)
     if op=="status" and k in deploy.PLANS:return deploy.status(k)
     if op=="doctor":
-        servers=read(CFG.read_bytes()).get("mcp_servers",{})
+        servers=read(read_cfg_bytes()).get("mcp_servers",{})
         return doctor.diagnose(k or "all",servers,probe=(a.get("target")=="probe"))
     if op=="manifest":
         snap=snapshot()
-        servers=read(CFG.read_bytes()).get("mcp_servers",{})
+        servers=read(read_cfg_bytes()).get("mcp_servers",{})
         if k=="export":
             return {"manifest":clients.build_manifest(a.get("target","custom"),snap["rows"],servers)}
         return {"diff":clients.diff_manifest(k,snap["rows"],servers)}
-    raw=CFG.read_bytes()
+    raw=read_cfg_bytes()
     if digest(raw)!=a.get("rev"):
         raise ValueError
     p=lib.prefs(BASE)
@@ -519,6 +653,8 @@ def action(a):
     servers=read(raw)["mcp_servers"]
     if op=="migrate":
         if k=="scan":
+            if HARNESS=="antigravity" and not (a.get("target") or "").strip():
+                return clients.scan_codex(servers.keys(),CFG)
             return clients.scan_antigravity(servers.keys(),raw_json=a.get("target") or None)
         if k=="export":
             return {"template":clients.export_antigravity_template(servers)}
@@ -526,7 +662,10 @@ def action(a):
         ids=req.get("ids") if isinstance(req,dict) else None
         if not isinstance(ids,list) or not ids or not all(isinstance(i,str) for i in ids):
             raise ValueError
-        available=clients.collect_antigravity_configs(raw_json=req.get("raw") or None)
+        if HARNESS=="antigravity" and not (req.get("raw") or "").strip():
+            available=clients.collect_codex_configs(CFG)
+        else:
+            available=clients.collect_antigravity_configs(raw_json=req.get("raw") or None)
         out=raw
         imported=[]
         for ident in ids:
@@ -548,7 +687,7 @@ def action(a):
         return snapshot()
     if op=="restore":
         if not re.fullmatch(r"[0-9a-f]{64}",k):raise ValueError
-        snap_file=BACK/"snaps"/(k+".toml")
+        snap_file=BACK/"snaps"/(k+"."+snap_ext())
         if not snap_file.is_file():raise ValueError
         target_bytes=snap_file.read_bytes()
         read(target_bytes)
@@ -586,7 +725,7 @@ def action(a):
             save(raw,out,op,k)
             return snapshot()
         def commit_deploy():
-            fresh=CFG.read_bytes()
+            fresh=read_cfg_bytes()
             if k in read(fresh).get("mcp_servers",{}):
                 raise ValueError
             fresh_out=change(fresh,k,"deploy")

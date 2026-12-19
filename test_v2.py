@@ -186,6 +186,99 @@ class V2Features(unittest.TestCase):
         self.assertEqual(diff["unknown"], ["missing_srv"])
         self.assertIn("UNSET_TEAM_KEY", diff["missing_env"])
 
+    def test_dual_harness_antigravity_and_sync(self):
+        ag_cfg = self.root / "ag_mcp_config.json"
+        ag_plugins = self.root / "ag_plugins"
+        (ag_plugins / "demo-plugin").mkdir(parents=True)
+        (ag_plugins / "demo-plugin" / "mcp_config.json").write_text(json.dumps({
+            "mcpServers": {"plugsrv": {"command": "node", "args": ["s.js"]}}
+        }), "utf8")
+        # Self plugin must be excluded
+        (ag_plugins / "codex-mcp-center").mkdir(parents=True)
+        (ag_plugins / "codex-mcp-center" / "mcp_config.json").write_text(json.dumps({
+            "mcpServers": {"center": {"command": "python", "args": ["ag_server.py"]}}
+        }), "utf8")
+        ag_cfg.write_text(json.dumps({
+            "mcpServers": {
+                "github-mcp-server": {
+                    "command": "github-mcp-server.exe",
+                    "args": ["stdio"],
+                    "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "SUPER_SECRET_PAT"}
+                }
+            }
+        }), "utf8")
+        self.cfg.write_text('[mcp_servers.platformio]\ncommand="demo"\n[mcp_servers.easyeda-pro]\ncommand="eda"\n', "utf8")
+
+        with patch.multiple(c, AG_CFG=ag_cfg, AG_PLUGINS=ag_plugins, HARNESS="codex", extras=c._ag_extras), \
+             patch.object(c, "_refresh_ag_mcp"):
+            try:
+                snap_ag = c.action({"op": "harness", "key": "antigravity"})
+                self.assertEqual(snap_ag["harness"], "antigravity")
+                self.assertNotIn("SUPER_SECRET_PAT", json.dumps(snap_ag))
+                by_id = {r["id"]: r for r in snap_ag["rows"]}
+                self.assertTrue(by_id["github-mcp-server"]["installed"])
+                self.assertTrue(by_id["github-mcp-server"]["editable"])
+                self.assertTrue(by_id["demo-plugin_plugsrv"]["installed"])
+                self.assertFalse(by_id["demo-plugin_plugsrv"]["editable"])
+                self.assertNotIn("codex-mcp-center_center", by_id)
+
+                # Off/On toggle
+                rev = snap_ag["rev"]
+                snap_off = c.action({"op": "off", "key": "github-mcp-server", "rev": rev})
+                self.assertTrue(json.loads(ag_cfg.read_text("utf8"))["mcpServers"]["github-mcp-server"]["disabled"])
+                snap_on = c.action({"op": "on", "key": "github-mcp-server", "rev": snap_off["rev"]})
+                self.assertNotIn("disabled", json.loads(ag_cfg.read_text("utf8"))["mcpServers"]["github-mcp-server"])
+
+                # Scan Codex and sync one server into Antigravity
+                scan = c.action({"op": "migrate", "key": "scan", "rev": snap_on["rev"]})
+                self.assertEqual(scan["sources"], ["codex"])
+                ids = {x["id"] for x in scan["items"]}
+                self.assertIn("platformio", ids)
+                imp = c.action({"op": "migrate", "key": json.dumps({"ids": ["platformio"]}), "rev": snap_on["rev"]})
+                self.assertEqual(imp["imported"], ["platformio"])
+                self.assertIn("platformio", json.loads(ag_cfg.read_text("utf8"))["mcpServers"])
+
+                # Restore historical JSON snapshot
+                c.action({"op": "restore", "key": rev, "rev": imp["rev"]})
+                self.assertNotIn("platformio", json.loads(ag_cfg.read_text("utf8"))["mcpServers"])
+
+                # Secret must never appear in journal or report
+                rep = c.action({"op": "report"})["markdown"]
+                self.assertNotIn("SUPER_SECRET_PAT", rep)
+
+                # Switch back to Codex
+                snap_cx = c.action({"op": "harness", "key": "codex"})
+                self.assertEqual(snap_cx["harness"], "codex")
+            finally:
+                c.HARNESS = "codex"
+
+    def test_placeholder_and_self_import_guards(self):
+        fake_home = self.root / "fake_home"
+        self_plugin = fake_home / ".gemini" / "config" / "plugins" / "codex-mcp-center"
+        self_plugin.mkdir(parents=True)
+        (self_plugin / "mcp_config.json").write_text(json.dumps({
+            "mcpServers": {"center": {"command": "python", "args": ["${PLUGIN_ROOT}/ag_server.py"]}}
+        }), "utf8")
+        other_plugin = fake_home / ".gemini" / "config" / "plugins" / "other"
+        other_plugin.mkdir(parents=True)
+        (other_plugin / "mcp_config.json").write_text(json.dumps({
+            "mcpServers": {"plug": {"command": "node", "args": ["${PLUGIN_ROOT}/s.js"]}}
+        }), "utf8")
+        paths = clients.antigravity_paths(home=fake_home)
+        self.assertTrue(all(p.parent.name != "codex-mcp-center" for p in paths))
+        self.assertEqual(clients.collect_antigravity_configs(home=fake_home), {})
+
+        cx_cfg = self.root / "cx_guard.toml"
+        cx_cfg.write_text(
+            '[mcp_servers.center]\ncommand="python"\nargs=["-I","${PLUGIN_ROOT}/ag_server.py"]\n'
+            '[mcp_servers.sw_disabled]\ncommand="python"\nenabled=false\n',
+            "utf8",
+        )
+        scan = clients.scan_codex(set(), cx_cfg)
+        self.assertEqual([x["id"] for x in scan["items"]], ["sw_disabled"])
+        self.assertTrue(scan["items"][0]["disabled"])
+        self.assertNotIn("center", clients.collect_codex_configs(cx_cfg))
+
 
 if __name__ == "__main__":
     unittest.main()

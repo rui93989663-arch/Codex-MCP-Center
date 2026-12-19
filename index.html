@@ -204,7 +204,7 @@ dialog :focus-visible{outline-offset:1px}
 #grid>.empty{grid-column:1/-1;border:1px dashed var(--line-strong);border-radius:var(--r-card);padding:28px var(--s5);text-align:center;margin:0}
 </style>
 <main><a class="skip" href="#grid">跳到服务列表</a>
-<header><div><h1>MCP 管理中心 <small class="ver">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
+<header><div><h1>MCP 管理中心 <small class="ver">v__VERSION__</small></h1><small id="summary"></small></div><div class="row"><div class="row scenes" id="harnessBar" role="group" aria-label="目标宿主"></div><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div></header>
 <nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">从 GitHub 添加</button>
 <label class="search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><input name="q" autocomplete="off" type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID…" aria-label="搜索 MCP"></label></nav>
 <div class="row toolbar"><button id="community">社区目录与投稿</button><button id="migrateBtn">Antigravity 迁移</button><select id="kind" aria-label="部署类型"><option value="">全部部署方式</option><option value="auto">支持一键添加</option><option>Python</option><option>GitHub 源码</option><option>远程 HTTPS</option><option>npm</option><option>社区投稿</option></select><small id="count"></small></div>
@@ -407,10 +407,11 @@ function budgetPanel(){
  panel.showModal()
 }
 function migratePanel(){
+ const isAG=data.harness==='antigravity'
  const panel=$('info'),box=$('body')
  box.replaceChildren()
- put(box,'b','Antigravity 配置迁移')
- put(box,'p','扫描本机 Antigravity 的 mcp_config.json（或粘贴 JSON），勾选后导入 Codex config.toml。不会在界面显示环境变量密钥值。')
+ put(box,'b',isAG?'从 Codex 同步到 Antigravity':'Antigravity 配置迁移')
+ put(box,'p',isAG?'扫描本机 Codex 的 config.toml（或粘贴 Antigravity mcp_config.json），勾选后导入 Antigravity 的 mcp_config.json。不会在界面显示环境变量密钥值。':'扫描本机 Antigravity 的 mcp_config.json（或粘贴 JSON），勾选后导入 Codex config.toml。不会在界面显示环境变量密钥值。')
  const paste=put(box,'textarea','')
  paste.ariaLabel='粘贴 Antigravity mcp_config.json';paste.spellcheck=false
  paste.placeholder='可选：粘贴 Antigravity mcp_config.json 内容…'
@@ -421,22 +422,23 @@ function migratePanel(){
  let checks=[]
  async function scan(rawJson){
    list.replaceChildren();checks=[]
-   status.textContent='正在扫描 Antigravity 配置…'
+   status.textContent=isAG&&!rawJson?'正在扫描 Codex 配置…':'正在扫描 Antigravity 配置…'
    try{
      const v=await rpc('tools/call',{name:'center_migrate',arguments:{key:'scan',rev:data.rev,...(rawJson?{target:rawJson}:{})}})
      if(v.isError)throw Error()
      const d=v.structuredContent||JSON.parse(v.content[0].text)
-     if(!d.items?.length){status.textContent='未发现可迁移的 Antigravity MCP 服务。';return}
+     if(!d.items?.length){status.textContent='未发现可迁移的 MCP 服务。';return}
      status.textContent='发现 '+d.items.length+' 项（来源：'+(d.sources||[]).join('、')+'）。'
      for(const item of d.items){
        const label=put(list,'label',''),cb=put(label,'input','')
        cb.type='checkbox'
-       cb.disabled=!item.valid_id||item.already_in_codex
+       cb.disabled=!item.valid_id||item.already_in_codex||item.has_placeholders
        const tags=[item.source,item.transport]
        if(item.command_name)tags.push(item.command_name)
        if(item.env_keys?.length)tags.push('env: '+item.env_keys.join(','))
-       if(item.has_placeholders)tags.push('含占位符')
-       if(item.already_in_codex)tags.push('Codex 已存在')
+       if(item.has_placeholders)tags.push('含插件占位符（不可直接导入）')
+       if(item.disabled)tags.push('原宿主已停用')
+       if(item.already_in_codex)tags.push(isAG?'Antigravity 已存在':'Codex 已存在')
        if(!item.valid_id)tags.push('ID 不兼容')
        put(label,'span',item.id+' · '+tags.join(' · '))
        if(!cb.disabled)checks.push([item.id,cb])
@@ -792,7 +794,28 @@ $('profiles').onclick=()=>libraryPanel('profile')
 $('migrateBtn').onclick=migratePanel
 function render(msg=''){
  const rows=data.rows,installed=rows.filter(r=>r.installed)
- $('summary').textContent='已安装 '+installed.length+' · 已启用 '+installed.filter(r=>r.active).length+' · 用户配置 '+installed.filter(r=>r.origin==='用户配置').length+' · 客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)+' · 工具声明'+budgetText()
+ const isAG=data.harness==='antigravity'
+ const hbar=$('harnessBar')
+ if(hbar){
+   hbar.replaceChildren()
+   for(const [id,label] of [['antigravity','Antigravity'],['codex','Codex']]){
+     const active=(data.harness||'codex')===id
+     const b=btn(hbar,label,async()=>{
+       if(busy||!ready||active)return
+       busy=true;render('正在切换到 '+label+'…')
+       try{
+         const v=await rpc('tools/call',{name:'center_harness',arguments:{key:id}})
+         if(v.isError)throw Error()
+         data=v.structuredContent||JSON.parse(v.content[0].text)
+         measured.clear();tests.clear();syncChecks(data)
+         busy=false;render('已切换至 '+label+' 宿主视图。')
+       }catch{busy=false;render('切换宿主失败。')}
+     },active?'sel':'')
+     b.ariaPressed=String(active);b.disabled=busy||!ready
+   }
+ }
+ if($('migrateBtn'))$('migrateBtn').textContent=isAG?'从 Codex 同步':'Antigravity 迁移'
+ $('summary').textContent='['+(isAG?'Antigravity':'Codex')+'] 已安装 '+installed.length+' · 已启用 '+installed.filter(r=>r.active).length+' · 用户配置 '+installed.filter(r=>r.origin==='用户配置').length+' · 客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)+' · 工具声明'+budgetText()
  $('undo').disabled=!data.undo||busy||!ready;$('reload').disabled=busy||!ready
  $('note').dataset.has=msg||data.warn?'1':'0'
  $('note').textContent=msg||data.warn||(!ready?'正在连接 Codex…':tab==='精选市场'?'★ GitHub 仓库星数快照。手动配置项目请查看详情。':'启用状态来自配置，不代表连接成功。插件与客户端服务仅供查看。')
@@ -865,7 +888,7 @@ function ask(op,r,name){
  op==='undo'?'恢复管理中心上次更改前的配置。仅当前版本匹配时可用。':
  op==='import'?'仅收藏到本地目录，不运行代码。尚未验证工具安全性或 MCP 兼容性。\n'+r.id+'\n'+r.target:
  clashWarn+(op==='apply'?r.notice+'\n\n':op==='remove'?'移除该服务的注册配置，不删除 npm 缓存或用户数据。\n':op==='update'?r.current+' → '+r.target+'\n启动时将执行新版本。\n':op==='add'?'启动时将下载并执行第三方代码：\nnpx -y '+r.package+'\n\n':'')+
- '写入用户级 config.toml，影响所有项目。修改前会在本机备份完整配置，可能包含敏感信息，请勿分享备份。重启 Codex 后生效。'
+ (data.harness==='antigravity'?'写入 Antigravity mcp_config.json，修改前会在本机备份完整配置（可能包含敏感信息，请勿分享备份）。':'写入用户级 config.toml，影响所有项目。修改前会在本机备份完整配置，可能包含敏感信息，请勿分享备份。重启 Codex 后生效。')
  if(op==='deploy')$('detail').textContent=preview(r)+'\n\n'+$('detail').textContent
  $('yes').onclick=()=>{$('modal').close();run(op,r)}
  $('modal').showModal()

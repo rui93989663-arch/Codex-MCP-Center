@@ -31,7 +31,7 @@ def antigravity_paths(home=None):
             resolved = path.resolve()
         except OSError:
             continue
-        if resolved in seen:
+        if resolved in seen or resolved.parent.name == "codex-mcp-center":
             continue
         seen.add(resolved)
         try:
@@ -103,7 +103,7 @@ def parse_antigravity(raw_text, source="antigravity"):
             "has_placeholders": has_ph,
             "valid_id": valid_id,
         })
-        if valid_id:
+        if valid_id and not has_ph:
             configs[ident] = normalized
     return summaries, configs
 
@@ -260,3 +260,83 @@ def diff_manifest(raw_text, rows, servers):
         "missing_env": missing_env,
         "unknown": unknown,
     }
+
+
+def scan_codex(existing_ag_ids, cfg_path):
+    """Safely scan Codex config.toml and return secret-free summaries for syncing into Antigravity."""
+    import tomllib
+    existing = set(existing_ag_ids)
+    items = []
+    if not cfg_path or not Path(cfg_path).is_file():
+        return {"sources": [], "items": []}
+    data = tomllib.loads(Path(cfg_path).read_text("utf-8-sig"))
+    servers = data.get("mcp_servers") or {}
+    for ident, cfg in servers.items():
+        if not isinstance(ident, str) or not isinstance(cfg, dict) or ident in EXCLUDED_EXPORT_IDS:
+            continue
+        args = cfg.get("args") or []
+        if ident == "center" and isinstance(args, list) and any("ag_server.py" in str(a) for a in args):
+            continue
+        valid_id = bool(VALID_ID_RE.fullmatch(ident))
+        url = cfg.get("url")
+        if isinstance(url, str) and url.strip():
+            transport = "HTTP"
+            cmd_name = ""
+        elif isinstance(cfg.get("command"), str) and cfg["command"].strip():
+            transport = "本地"
+            cmd_name = Path(cfg["command"].strip()).name
+        else:
+            continue
+        env_keys = sorted(
+            set(cfg["env"].keys() if isinstance(cfg.get("env"), dict) else ())
+            | set(n for n in (cfg.get("env_vars") or []) if isinstance(n, str))
+        )
+        items.append({
+            "id": ident,
+            "source": "codex",
+            "transport": transport,
+            "command_name": cmd_name,
+            "env_keys": env_keys,
+            "has_placeholders": _has_placeholders(cfg),
+            "disabled": cfg.get("enabled", True) is False,
+            "valid_id": valid_id,
+            "already_in_codex": ident in existing,
+        })
+    return {"sources": ["codex"], "items": items}
+
+
+def collect_codex_configs(cfg_path):
+    """Return normalized {id: ag_server_cfg} dict read from Codex config.toml."""
+    import tomllib
+    merged = {}
+    if not cfg_path or not Path(cfg_path).is_file():
+        return merged
+    data = tomllib.loads(Path(cfg_path).read_text("utf-8-sig"))
+    servers = data.get("mcp_servers") or {}
+    for ident, cfg in servers.items():
+        if not isinstance(ident, str) or not isinstance(cfg, dict) or ident in EXCLUDED_EXPORT_IDS:
+            continue
+        args = cfg.get("args") or []
+        if ident == "center" and isinstance(args, list) and any("ag_server.py" in str(a) for a in args):
+            continue
+        if _has_placeholders(cfg):
+            continue
+        if not VALID_ID_RE.fullmatch(ident):
+            continue
+        url = cfg.get("url")
+        if isinstance(url, str) and url.strip():
+            norm = {"serverUrl": url.strip()}
+        elif isinstance(cfg.get("command"), str) and cfg["command"].strip():
+            norm = {"command": cfg["command"].strip()}
+            if isinstance(cfg.get("args"), list) and all(isinstance(x, str) for x in cfg["args"]):
+                norm["args"] = list(cfg["args"])
+            if isinstance(cfg.get("cwd"), str) and cfg["cwd"].strip():
+                norm["cwd"] = cfg["cwd"].strip()
+        else:
+            continue
+        if isinstance(cfg.get("env"), dict) and cfg["env"]:
+            norm["env"] = {str(k): str(v) for k, v in cfg["env"].items() if isinstance(k, str)}
+        if cfg.get("enabled", True) is False:
+            norm["disabled"] = True
+        merged[ident] = norm
+    return merged

@@ -265,5 +265,7 @@ setImmediate(async()=>{
  els.migrateBtn.onclick()
  await new Promise(setImmediate)
  assert(els.body.children.some(x=>x.children?.some(lbl=>lbl.children?.some(c=>c.textContent?.includes('ag_demo')))))
+ assert.equal(els.harnessBar.children.length,2)
+ assert.deepEqual(els.harnessBar.children.map(x=>x.textContent),['Antigravity','Codex'])
  console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual and npm actions OK')
 })
