@@ -1,3 +1,18 @@
+# v2.2.0 · Probe Station UI & Creative UX
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.2.0) 获取 `Codex-MCP-Center-v2.2.0-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+- **「探针台 · Probe Station」双主题视觉升级**：单文件零外链落地石墨蓝黑 + 荧光青主强调 + 信号蓝副通道色阶、1px 发丝边界与静态仪器网格、吸顶导航与三态主题（跟随系统 / 浅色 / 深色）+ 标准/紧凑密度持久化切换，深浅全组合通过 WCAG AA 对比度自动断言。
+- **指令台（`Ctrl+K` / `⌘K`）与键盘优先**：零开合动画秒开，纯本地模糊匹配 122 项服务、视图、工程场景、面板、偏好与维护动作，支持 `↑↓` / `Enter` / `Esc` 导航、`/` 快速聚焦搜索框与 `Esc` 清空。
+- **信号轨遥测条（Signal Rail）**：页头下方实时汇总当前宿主规模、上下文预算能量条（含 `progressbar` ARIA 与正常 / 偏高 / 超限 / 未设上限四态，标明粗估口径）与本地配置检查（未测、缺变量、互斥冲突、中断任务、闲置目录与趋势激增 `Δ +N%`，不伪造在线健康），支持一键直达「设置预算」与「查看报告」。
+- **右侧检查器抽屉与微遥测体验**：桌面宽屏详情/报告/诊断等面板升级为右侧全高抽屉并附粘性顶栏；危险确认弹窗增加警示色调；主界面新增轻量 Toast 反馈；已测服务卡片展示工具数 / tokens / 耗时 / Top3 微指标条与重载预警，分类标签附带当前筛选计数。
+
+Probe Station UI refresh (zero external assets, single-file `index.html`): dark/light/system 3-state theme & standard/compact density persistence with WCAG AA contrast checks, zero-animation `Ctrl+K`/`⌘K` Command Palette with local fuzzy search across 122 services and all views/panels, Signal Rail telemetry bar with 4-state budget energy gauge and local config inspection, right-side inspector drawer with sticky header, danger-toned confirmation modals, lightweight toasts, card telemetry micro-pills, category chip counts, and `/` quick search focus.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.2.0/docs/INSTALL.md)
+
 # v2.1.2 · Live Update Progress Bar
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

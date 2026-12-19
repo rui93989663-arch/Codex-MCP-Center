@@ -2,9 +2,58 @@ const vm=require('node:vm'),assert=require('node:assert')
 const page=require('fs').readFileSync('index.html','utf8')
 const code=page.split('<script>')[1].split('</script>')[0]
 const els={}
-function el(){return {value:'',children:[],style:{},dataset:{},removeAttribute(k){delete this[k]},scrollIntoView(){},append(x){this.children.push(x)},get childElementCount(){return this.children.length},replaceChildren(){this.children=[]},showModal(){},close(){}}}
+function el(tag='div'){
+ const node={
+  tagName:String(tag||'div').toUpperCase(),
+  value:'',children:[],style:{setProperty(k,v){this[k]=v}},dataset:{},attributes:{},open:false,focused:false,
+  setAttribute(k,v){
+   this.attributes[k]=String(v)
+   if(k.startsWith('data-'))this.dataset[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=String(v)
+  },
+  getAttribute(k){return Object.hasOwn(this.attributes,k)?this.attributes[k]:null},
+  removeAttribute(k){
+   delete this[k];delete this.attributes[k]
+   if(k.startsWith('data-'))delete this.dataset[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]
+  },
+  focus(){this.focused=true;doc.activeElement=this},
+  select(){},
+  remove(){if(this._parent){const i=this._parent.children.indexOf(this);if(i>=0)this._parent.children.splice(i,1);this._parent=null}},
+  scrollIntoView(){},
+  append(x){if(x&&typeof x==='object')x._parent=this;this.children.push(x)},
+  get childElementCount(){return this.children.length},
+  replaceChildren(){for(const c of this.children)if(c&&typeof c==='object')c._parent=null;this.children=[]},
+  showModal(){this.open=true},
+  close(){this.open=false}
+ }
+ return node
+}
+const listeners=new Map()
+function addEventListener(name,fn){
+ if(!listeners.has(name))listeners.set(name,[])
+ listeners.get(name).push(fn)
+}
+function dispatch(name,ev){for(const fn of listeners.get(name)||[])fn(ev)}
+const store=new Map()
+const localStorage={
+ getItem:k=>store.has(k)?store.get(k):null,
+ setItem:(k,v)=>store.set(k,String(v)),
+ removeItem:k=>store.delete(k)
+}
+const matchMedia=q=>({matches:false,media:q,addEventListener(){},removeEventListener(){}})
+const doc={
+ documentElement:el('html'),
+ activeElement:null,
+ getElementById:k=>els[k]??=el(),
+ createElement:el,
+ querySelectorAll(sel){
+  if(sel.startsWith('#')){const e=els[sel.slice(1)];return e?[e]:[]}
+  if(sel==='dialog[open]')return Object.values(els).filter(e=>e.open)
+  return []
+ },
+ querySelector(sel){return doc.querySelectorAll(sel)[0]||null}
+}
 const state={rows:[{title:'PlatformIO',id:'platformio',installed:true,editable:true,test:true,active:true,desc:'编译',cat:'嵌入式'},{title:'Memory',id:'memory',package:'example',cat:'开发工具'}],rev:'demo'}
-let receive,called
+let called
 const calls=[],reports=[]
 const parent={postMessage(m){
  if(!m.id)return
@@ -17,9 +66,9 @@ const parent={postMessage(m){
   called==='center_migrate'?(m.params.arguments.key==='scan'?{sources:['antigravity'],items:[{id:'ag_demo',source:'antigravity',transport:'本地',command_name:'node',env_keys:['KEY'],has_placeholders:false,valid_id:true,already_in_codex:false}]}:m.params.arguments.key==='export'?{template:'{"mcpServers":{}}'}:{...state,imported:['ag_demo']}):
   called==='center_upgrade'?{message:'尚未检查',auto:false,previous:'1.9.1'}:
   called==='center_test'?{result:'ok'}:state
- queueMicrotask(()=>receive({source:parent,data:{jsonrpc:'2.0',id:m.id,result:{structuredContent:result}}}))
+ queueMicrotask(()=>dispatch('message',{source:parent,data:{jsonrpc:'2.0',id:m.id,result:{structuredContent:result}}}))
 }}
-const ctx={parent,__SCENES__:require("./scenes.json"),__STATE__:state,setTimeout,clearTimeout,addEventListener:(n,f)=>receive=f,document:{getElementById:k=>els[k]??=el(),createElement:el}}
+const ctx={parent,__SCENES__:require("./scenes.json"),__STATE__:state,setTimeout,clearTimeout,addEventListener,localStorage,matchMedia,document:doc}
 vm.runInNewContext(code,ctx)
 setImmediate(async()=>{
  assert.deepEqual(calls.slice(-2),['center_list','center_upgrade'])
@@ -165,20 +214,22 @@ setImmediate(async()=>{
  for(const token of [':focus-visible','@media (prefers-color-scheme:light)','@media (prefers-reduced-motion: reduce)',
    '.skip','href="#grid"','aria-labelledby="heading"','aria-label="搜索 MCP"'])assert(page.includes(token),token)
  const css=page.split('<style>')[1].split('</style>')[0]
- const themes=Array.from(css.matchAll(/:root\s*\{([^}]+)\}/g),m=>Object.fromEntries(
+ const themes=Array.from(css.matchAll(/:root(?::not\(\[data-theme="dark"\]\)|\[data-theme="light"\])?\s*\{([^}]+)\}/g),m=>Object.fromEntries(
    Array.from(m[1].matchAll(/--([\w-]+):([^;]+);/g),v=>[v[1],v[2]])))
- assert.equal(themes.length,2)
+ assert.equal(themes.length,3)
  assert.deepEqual(Object.keys(themes[0]).sort(),Object.keys(themes[1]).sort())
+ assert.deepEqual(Object.keys(themes[1]).sort(),Object.keys(themes[2]).sort())
+ assert.deepEqual(themes[1],themes[2])
  function luminance(rgb){
    const [r,g,b]=rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
    return .2126*r+.7152*g+.0722*b
  }
- for(const theme of themes){
+ for(const theme of [themes[0],themes[1]]){
    const rgb=key=>{
      const hex=theme[key].slice(1)
      return (hex.length===3?hex.replace(/./g,'$&$&'):hex).match(/../g).map(x=>parseInt(x,16))
    }
-   const surfaces=['bg','surface','surface-2','surface-3','accent-soft','danger-soft']
+   const surfaces=['bg','surface','surface-2','surface-3','accent-soft','accent-2-soft','danger-soft']
    const ratios={}
    function check(key,backgrounds,min=4.5){
      const a=luminance(rgb(key))
@@ -191,6 +242,7 @@ setImmediate(async()=>{
    }
    for(const key of ['ink','ink-2','ink-3','star'])check(key,surfaces)
    for(const key of ['ok','warn','danger'])check(key,[...surfaces,key+'-soft'])
+   check('accent-2',[...surfaces,'accent-2-soft'])
    check('on-accent',['accent-fill','accent-fill-hover'])
    for(const key of ['line-strong','focus'])check(key,surfaces,3)
    for(const key of ['accent-fill','accent-fill-hover'])check(key,['bg','surface','surface-2'],3)
@@ -273,10 +325,191 @@ setImmediate(async()=>{
  ctx.switchScene(new Map([['embedded-debugger','探针调试']]))
  assert(els.body.children.at(-1).children.some(x=>x.textContent==='智能最小启用方案'))
  const upBox=el()
- ctx.renderUpdateProgress(upBox,{pending:true,step:2,total:4,elapsed:3,percent:68,status:'正在下载 v2.1.3 发行包…',detail:'84 KB / 123 KB'})
+ ctx.renderUpdateProgress(upBox,{pending:true,step:2,total:4,elapsed:3,percent:68,status:'正在下载 v2.2.1 发行包…',detail:'84 KB / 123 KB'})
  assert.equal(upBox.children[0].dataset.state,'running')
  assert.equal(upBox.children[0].children[1].id,'upBar')
  assert.equal(upBox.children[0].children[1].value,68)
  assert(upBox.children[0].children[2].children[0].textContent.includes('84 KB / 123 KB'))
- console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual and npm actions OK')
+
+ // v2.2.0 Probe Station UI tests: P0-1 Palette, P0-2 Signal Rail, P0-3 Theme/Density, P1-4 Drawer/Danger/Toast, P1-5 Statline/Counts/Shortcuts
+ els.info.close();els.modal.close();els.palette?.close()
+ // P0-3 Theme & Density + storage fallback
+ assert.equal(els.themeSwitch.children.length,3)
+ assert.equal(els.densitySwitch.children.length,2)
+ els.themeSwitch.children[1].onclick()
+ assert.equal(doc.documentElement.getAttribute('data-theme'),'light')
+ assert.equal(els.themeSwitch.children[1].ariaPressed,'true')
+ assert.equal(store.get('mcp-center:v1:theme'),'light')
+ els.themeSwitch.children[2].onclick()
+ assert.equal(doc.documentElement.getAttribute('data-theme'),'dark')
+ els.themeSwitch.children[0].onclick()
+ assert.equal(doc.documentElement.getAttribute('data-theme'),null)
+ const gridBefore=els.grid.children.length
+ els.densitySwitch.children[1].onclick()
+ assert.equal(doc.documentElement.dataset.density,'compact')
+ assert.equal(els.densitySwitch.children[1].ariaPressed,'true')
+ assert.equal(store.get('mcp-center:v1:density'),'compact')
+ assert.equal(els.grid.children.length,gridBefore)
+ els.densitySwitch.children[0].onclick()
+ assert.equal(doc.documentElement.dataset.density,'')
+ // Storage throw fallback (both read/write throw AND write-only throw with getItem returning null)
+ const origSet=localStorage.setItem,origGet=localStorage.getItem
+ localStorage.setItem=()=>{throw Error('blocked')};localStorage.getItem=()=>{throw Error('blocked')}
+ ctx.applyTheme('dark',false)
+ assert.equal(doc.documentElement.getAttribute('data-theme'),'dark')
+ localStorage.getItem=()=>null
+ ctx.applyDensity('compact',false)
+ assert.equal(doc.documentElement.dataset.density,'compact')
+ assert.equal(ctx.storageGet('mcp-center:v1:density'),'compact')
+ ctx.applyDensity('standard',false)
+ localStorage.setItem=origSet;localStorage.getItem=origGet
+
+ // P1-4 Toast cap at 3, infoClose, modal danger tone
+ els.toasts.replaceChildren()
+ for(let i=0;i<5;i++)ctx.toast('msg-'+i)
+ assert.equal(els.toasts.children.length,3)
+ assert.equal(els.toasts.children[0].textContent,'msg-2')
+ els.info.showModal()
+ els.infoClose.onclick()
+ assert.equal(els.info.open,false)
+ assert.equal(els.body.children.length,0)
+ ctx.ask('remove',{id:'test0',title:'服务0'},'卸载')
+ assert.equal(els.modal.dataset.tone,'danger')
+ els.modal.close()
+ ctx.ask('on',{id:'test1',title:'服务1'},'启用')
+ assert.equal(els.modal.dataset.tone,'default')
+ els.modal.close()
+
+ // P0-2 Signal Rail (4 budget states + local check + spike + buttons)
+ state.rows=[
+  {id:'platformio',title:'PlatformIO',installed:true,editable:true,test:true,active:true,cat:'嵌入式',desc:'编译',origin:'用户配置'},
+  {id:'heavy-srv',title:'Heavy Server',installed:true,editable:true,test:true,active:true,cat:'开发工具',desc:'重载服务',origin:'用户配置'}
+ ]
+ state.orphans={count:0,bytes:0};state.interrupted=[];state.warn=''
+ state.checks={platformio:{tools:4,tokens:200,ms:55,top3_pct:40},'heavy-srv':{tools:35,tokens:4500,ms:3200,top3_pct:70}}
+ vm.runInNewContext('measured.clear()',ctx)
+ ctx.syncChecks(state)
+ // State 1: unset (budget_limit = 0)
+ state.budget={tokens:4700,tools:39,measured:2,unmeasured:0};state.budget_limit=0;state.trend=[{tokens:4700}]
+ ctx.render()
+ assert.equal(els.signalRail.children.length,3)
+ const railText=c=>JSON.stringify(c,(k,v)=>k==='_parent'?undefined:v)
+ assert(railText(els.signalRail.children[0]).includes('已启用 2 / 已安装 2'))
+ assert(railText(els.signalRail.children[1]).includes('未设上限'))
+ assert(railText(els.signalRail.children[1]).includes('粗估，非实际对话用量'))
+ assert(railText(els.signalRail.children[2]).includes('配置检查正常'))
+ assert(railText(els.signalRail.children[2]).includes('不代表服务连接成功'))
+ // State 2: ok (<= 0.7L)
+ state.budget_limit=10000;ctx.render()
+ const trackOk=els.signalRail.children[1].children[2]
+ assert.equal(trackOk.dataset.level,'ok')
+ assert.equal(trackOk.getAttribute('role'),'progressbar')
+ assert.equal(trackOk.getAttribute('aria-valuemax'),'10000')
+ assert.equal(trackOk.getAttribute('aria-valuenow'),'4700')
+ // State 3: warn (0.7L - L)
+ state.budget_limit=6000;ctx.render()
+ assert.equal(els.signalRail.children[1].children[2].dataset.level,'warn')
+ assert(railText(els.signalRail.children[1]).includes('偏高'))
+ // State 4: danger (> L) + trend spike
+ state.budget_limit=4000;state.trend=[{tokens:2000},{tokens:4700}];ctx.render()
+ assert.equal(els.signalRail.children[1].children[2].dataset.level,'danger')
+ assert(railText(els.signalRail.children[1]).includes('超出 700'))
+ assert(railText(els.signalRail.children[2]).includes('Δ +135%'))
+ assert(railText(els.signalRail.children[2]).includes('趋势激增'))
+ assert(!railText(els.signalRail.children[2]).includes('配置检查正常'))
+ // Signal Rail direct action buttons
+ const railBudgetBtn=els.signalRail.children[1].children[0].children[1].children.find(x=>x.textContent==='设置预算')
+ railBudgetBtn.onclick()
+ assert.equal(els.body.children[0].textContent,'上下文预算护栏')
+ els.info.close()
+ const railReportBtn=els.signalRail.children[2].children[0].children[1].children.find(x=>x.textContent==='查看报告')
+ railReportBtn.onclick()
+ assert.equal(els.body.children[0].textContent,'变更与报告')
+ els.info.close()
+
+ // P1-5 Card statline (normal vs heavy warn vs unmeasured) & category chip counts & '/' + Esc search
+ state.rows.push({id:'unmeasured-srv',title:'Unmeasured',installed:true,editable:true,test:true,active:false,cat:'开发工具',desc:'未测项',origin:'用户配置',market:true})
+ els.tabs.children[0].onclick()
+ const normalCard=els.grid.children[0],heavyCard=els.grid.children[1],unmCard=els.grid.children[2]
+ const normalStat=normalCard.children.find(x=>x.className?.includes('statline'))
+ const heavyStat=heavyCard.children.find(x=>x.className?.includes('statline'))
+ const unmStat=unmCard.children.find(x=>x.className?.includes('statline'))
+ assert(normalStat&&!normalStat.className.includes('warn'))
+ assert(normalStat.children.some(x=>x.textContent==='4 工具'))
+ assert(normalStat.children.some(x=>x.textContent==='~200 tok'))
+ assert(normalStat.children.some(x=>x.textContent==='55 ms'))
+ assert(heavyStat&&heavyStat.className.includes('warn'))
+ assert.equal(unmStat,undefined)
+ assert.equal(els.cats.children[0].textContent,'全部 3')
+ assert.equal(els.cats.children[1].textContent,'嵌入式 1')
+ assert.equal(els.cats.children[2].textContent,'开发工具 2')
+ els.tabs.children[1].onclick()
+ assert(els.cats.children[0].textContent.startsWith('全部 '))
+ assert.equal(els.cats.children.at(-1).tagName,'SELECT')
+ els.tabs.children[0].onclick()
+ els.q.focused=false
+ dispatch('keydown',{key:'/',target:{tagName:'BODY'},preventDefault(){}})
+ assert.equal(els.q.focused,true)
+ els.q.focused=false
+ dispatch('keydown',{key:'/',target:{tagName:'INPUT'},preventDefault(){}})
+ assert.equal(els.q.focused,false)
+ els.q.value='heavy';els.q.oninput()
+ assert.equal(els.grid.children.length,1)
+ els.q.onkeydown({key:'Escape',preventDefault(){}})
+ assert.equal(els.q.value,'')
+ assert.equal(els.grid.children.length,3)
+
+ // P0-1 Command Palette: Ctrl+K open, zero RPC, fuzzy filter, arrow nav, Enter opens details, no dialog stacking
+ const rpcBeforePal=calls.length
+ dispatch('keydown',{key:'k',ctrlKey:true,preventDefault(){}})
+ assert.equal(els.palette.open,true)
+ assert.equal(calls.length,rpcBeforePal)
+ els.paletteQ.value='plat';els.paletteQ.oninput()
+ assert.equal(calls.length,rpcBeforePal)
+ assert.equal(els.paletteQ.getAttribute('aria-activedescendant'),'pal-opt-0')
+ els.paletteQ.onkeydown({key:'ArrowDown',preventDefault(){}})
+ els.paletteQ.onkeydown({key:'ArrowUp',preventDefault(){}})
+ assert.equal(els.paletteQ.getAttribute('aria-activedescendant'),'pal-opt-0')
+ els.paletteQ.onkeydown({key:'Enter',preventDefault(){}})
+ assert.equal(els.palette.open,false)
+ assert.equal(els.info.open,true)
+ assert.equal(calls.length,rpcBeforePal)
+ // Must NOT stack palette over open #info dialog
+ dispatch('keydown',{key:'k',ctrlKey:true,preventDefault(){}})
+ assert.equal(els.palette.open,false)
+ els.info.close()
+ // Esc closes palette
+ dispatch('keydown',{key:'k',metaKey:true,preventDefault(){}})
+ assert.equal(els.palette.open,true)
+ dispatch('keydown',{key:'Escape',preventDefault(){}})
+ assert.equal(els.palette.open,false)
+ // Maintenance guard when !undo + IME composition guard + Ctrl+Alt+K ignore + pal-group role + fuzzy short-word precision
+ state.undo=false;ctx.render()
+ dispatch('keydown',{key:'k',ctrlKey:true,altKey:true,preventDefault(){}})
+ assert.equal(els.palette.open,false)
+ dispatch('keydown',{key:'k',ctrlKey:true,preventDefault(){}})
+ els.paletteQ.value='撤销';els.paletteQ.oninput()
+ const palGroup=els.paletteList.children.find(x=>x.className==='pal-group')
+ assert.equal(palGroup.getAttribute('role'),'presentation')
+ const undoOpt=els.paletteList.children.find(x=>x.className==='pal-item')
+ assert.equal(undoOpt.getAttribute('aria-disabled'),'true')
+ // IME isComposing / keyCode 229 must not execute or close palette, nor clear #q
+ els.paletteQ.onkeydown({key:'Enter',isComposing:true,preventDefault(){}})
+ els.paletteQ.onkeydown({key:'Escape',keyCode:229,preventDefault(){}})
+ assert.equal(els.palette.open,true)
+ // Short-word exact title/ID beats enabled desc subsequence
+ state.rows=[
+  {id:'enabled-a',title:'Alpha Service',installed:true,editable:true,test:true,active:true,cat:'系统',desc:'generates item tracking',origin:'用户配置'},
+  {id:'git',title:'Git MCP',installed:false,editable:true,test:true,active:false,cat:'开发工具',desc:'Git 操作',origin:'目录'}
+ ]
+ els.paletteQ.value='git';els.paletteQ.oninput()
+ const firstHit=els.paletteList.children.find(x=>x.className==='pal-item')
+ assert(firstHit.children[0].children[0].textContent==='Git MCP')
+ els.palette.close()
+ els.q.value='测试';els.q.onkeydown({key:'Escape',isComposing:true,preventDefault(){}})
+ assert.equal(els.q.value,'测试')
+ els.q.onkeydown({key:'Escape',preventDefault(){}})
+ assert.equal(els.q.value,'')
+
+ console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual, npm, palette, rail, theme/density, drawer/toast, statline OK')
 })
