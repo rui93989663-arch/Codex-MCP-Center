@@ -12,13 +12,13 @@ An unofficial local MCP App for desktop clients that support global sidebar entr
 
 [Download Windows ZIP & SHA256](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [Installation, upgrade & rollback](docs/INSTALL.md#english)
 
-After release, v1.5.x–v1.9.x can update directly. For manual setup verify `Codex-MCP-Center-v2.0.0-Windows.zip`, extract to `center-200` and restart to open **MCP 管理中心 v2.0.0**.
+After release, v1.5.x–v2.0.x can update directly. For manual setup verify `Codex-MCP-Center-v2.0.1-Windows.zip`, extract to `center-201` and restart to open **MCP 管理中心 v2.0.1**.
 
 Checks prefer the installed Python `mcp` SDK (first page). Only import failure selects built-in dependency-free stdio discovery (initialize, initialized notification and tools/list, up to 20 pages or 2000 tools). No tools are called. Verify remote HTTPS in Codex. Budgets exclude unmeasured services and estimate declaration size, not conversation usage.
 
 Open 变更与报告 for changes and trends. Each successful check adds a sample. The installation root holds `journal.jsonl` and optional Markdown exports under `reports/`, separate from global configuration. Neither stores secrets, arguments, URLs, environment values or tool names. Undo remains single-step.
 
-**v2.0.0** · Reliability fixes (race-free delayed deploy commits, read-only `.git` cleanup on Windows, generic `[env]` TOML serialization, UTF-8 BOM handling, paginated SDK discovery, custom local server audits), governance upgrades (Config Time-Machine with 20-snapshot rotation, Budget Guardrail & tool-level bloat metrics, read-only Hardware & Bridge Doctor, profile delete/overwrite, UI rollback button), **Antigravity `mcp_config.json` migration/export** (Claude Code migration is not included yet), `.codex-mcp.json` team manifests, weekly `recipe-watch.yml` workflow, and cross-platform POSIX support. For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
+**v2.0.1** · Bugfix & dual-harness update: adds `ag_server.py` (Antigravity MCP App entrypoint with UTF-8 stdio and `aux_pane` + `global` entrypoints), header `Antigravity` / `Codex` harness switcher with native config management and bidirectional sync, plus self-exclusion and `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` placeholder guards to prevent broken imports. For v1.4.0 use `python -I install.py --upgrade` once. Automatic stable updates are opt-in under **版本更新**.
 
 Choose files or paste filenames under 识别工程. Review global changes and hardware/COM conflict warnings in 一键切换环境 and restart after confirming. 全量体检 and manual checks start enabled services, record startup latency (ms) and estimate tool declarations at four UTF-8 bytes per token (only retrieved pages when truncated), cached locally by config fingerprint. Missing `env_vars` names are flagged without reading secret values, and unreferenced `runtimes/` directories can be cleaned from the workbench.
 

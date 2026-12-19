@@ -13,7 +13,7 @@ class Updates(unittest.TestCase):
         u.save(self.state, dict(active=u.VERSION, auto=False))
         self.files = {n:(u.CODE/n).read_bytes() for n in u.FILES}
         u.stage(self.root, u.VERSION, self.files)
-        self.files["updater.py"] = self.files["updater.py"].replace(u.VERSION.encode(), b"2.0.1")
+        self.files["updater.py"] = self.files["updater.py"].replace(u.VERSION.encode(), b"2.0.2")
 
     def test_archive(self):
         data = io.BytesIO()
@@ -22,11 +22,11 @@ class Updates(unittest.TestCase):
                 z.writestr(u.PREFIX+name, body)
             z.writestr("../config.toml", "ignored")
         raw = data.getvalue()
-        sums = hashlib.sha256(raw).hexdigest().encode()+b"  Codex-MCP-Center-v2.0.1-Windows.zip"
+        sums = hashlib.sha256(raw).hexdigest().encode()+b"  Codex-MCP-Center-v2.0.2-Windows.zip"
         with patch.object(u,"fetch",side_effect=[sums,raw,sums,raw+b"x"]):
-            self.assertEqual(u.package("2.0.1"),self.files)
+            self.assertEqual(u.package("2.0.2"),self.files)
             with self.assertRaises(ValueError):
-                u.package("2.0.1")
+                u.package("2.0.2")
 
     def test_release_manifest(self):
         self.assertEqual(set(u.FILES), set(
@@ -59,16 +59,16 @@ class Updates(unittest.TestCase):
                 u.release_notes(bad,u.VERSION)
 
     def test_invalid(self):
-        for v in ["2.0.1-rc1","../2.1.0","1.6"]:
+        for v in ["2.0.2-rc1","../2.1.0","1.6"]:
             with self.assertRaises(ValueError):
                 u.number(v)
         with self.assertRaises(ValueError):
-            u.stage(self.root,"2.0.2",self.files)
+            u.stage(self.root,"2.0.3",self.files)
 
     def test_auto_and_rollback(self):
         def call(k):
             return u.control(k,self.root)
-        with patch.object(u,"latest",side_effect=["1.4.0","2.0.1","2.0.1"]) as latest, patch.object(u,"package",side_effect=[ValueError(),self.files]) as pkg:
+        with patch.object(u,"latest",side_effect=["1.4.0","2.0.2","2.0.2"]) as latest, patch.object(u,"package",side_effect=[ValueError(),self.files]) as pkg:
             call("tick")
             latest.assert_not_called()
             call("enable")
@@ -80,7 +80,7 @@ class Updates(unittest.TestCase):
             self.assertEqual(json.loads(self.state.read_text())["active"],u.VERSION)
             call("enable")
             call("tick")
-            self.assertEqual(json.loads(self.state.read_text())["active"],"2.0.1")
+            self.assertEqual(json.loads(self.state.read_text())["active"],"2.0.2")
             launcher = self.root/"server.py"
             launcher.write_bytes((u.CODE/"launcher.py").read_bytes())
             subprocess.run([sys.executable,"-I",launcher,"--rollback"],check=True)

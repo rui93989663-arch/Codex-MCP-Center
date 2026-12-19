@@ -1,3 +1,16 @@
+# v2.0.1 · Bugfix & Dual-Harness
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.0.1) 获取 `Codex-MCP-Center-v2.0.1-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+- **双宿主原生管理修复**：新增 `ag_server.py`（Antigravity MCP App 专用入口，UTF-8 stdio，`aux_pane` + `global` 入口），支持顶部一键切换 `Antigravity` / `Codex` 宿主并直接管理各自配置与插件 MCP，支持双向同步。
+- **导入与占位符防护**：扫描 Antigravity 插件时自动排除 `codex-mcp-center` 自身；拦截含 `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` 占位符或 `ag_server.py` 的条目防止误导入独立配置；在同步列表中标注「原宿主已停用」与「含插件占位符（不可直接导入）」。
+
+Dual-harness Antigravity/Codex native MCP management via `ag_server.py` (UTF-8 stdio, `aux_pane` + `global` entrypoints, header harness switcher, bidirectional sync), plus self-exclusion and `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` placeholder guards preventing broken imports into standalone configs.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.0.1/docs/INSTALL.md)
+
 # v2.0.0 · Cross-Platform & Antigravity
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
