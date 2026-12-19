@@ -319,6 +319,32 @@ class V2Features(unittest.TestCase):
             finally:
                 c.HARNESS = "codex"
 
+    def test_updater_live_progress(self):
+        import time
+        state_path = self.root / "versions.json"
+        u.save(state_path, dict(active=u.VERSION, auto=False))
+        next_files = {n: (u.CODE / n).read_bytes() for n in u.FILES}
+        next_files["updater.py"] = next_files["updater.py"].replace(u.VERSION.encode(), b"9.9.9")
+
+        def fake_pkg(version, on_progress=None):
+            if on_progress:
+                on_progress(50000, 100000)
+                on_progress(100000, 100000)
+            return next_files
+
+        with patch.object(u, "latest", return_value="9.9.9"), patch.object(u, "package", side_effect=fake_pkg):
+            start_res = u.control("start", self.root)
+            self.assertIn("progress", start_res)
+            deadline = time.monotonic() + 5
+            prog = start_res["progress"]
+            while prog and prog.get("pending") and time.monotonic() < deadline:
+                time.sleep(0.05)
+                prog = u.control("progress", self.root)["progress"]
+        self.assertFalse(prog["pending"])
+        self.assertTrue(prog["success"])
+        self.assertEqual(prog["percent"], 100)
+        self.assertEqual(json.loads(state_path.read_text("utf8"))["active"], "9.9.9")
+
 
 if __name__ == "__main__":
     unittest.main()

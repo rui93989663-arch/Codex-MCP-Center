@@ -139,6 +139,13 @@ article footer .row{margin-left:auto}
 #installBar::-webkit-progress-bar{background:transparent}
 #installBar::-webkit-progress-value{background:var(--progress);border-radius:inherit}
 #installBar:not([value]){background:linear-gradient(90deg,transparent,var(--accent),transparent) center/40% 100% no-repeat var(--surface-3);animation:slide 1.4s linear infinite}
+.upProgress{--progress:var(--accent);margin:var(--s3) 0;padding:var(--s2) var(--s3);background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--progress);border-radius:var(--r-card)}
+.upProgress[data-state="done"]{--progress:var(--ok)}
+.upProgress[data-state="failed"]{--progress:var(--danger);background:var(--danger-soft)}
+#upBar{display:block;appearance:none;width:100%;height:6px;margin:6px 0;background:var(--surface-3);border:none;border-radius:var(--r-pill);overflow:hidden;accent-color:var(--progress)}
+#upBar::-webkit-progress-bar{background:transparent}
+#upBar::-webkit-progress-value{background:var(--progress);border-radius:inherit}
+#upBar:not([value]){background:linear-gradient(90deg,transparent,var(--accent),transparent) center/40% 100% no-repeat var(--surface-3);animation:slide 1.4s linear infinite}
 @keyframes slide{from{background-position:-66% 0}to{background-position:166% 0}}
 #installBox:not([hidden])~* :focus-visible,#installBox:not([hidden])~#grid{scroll-margin-top:120px}
 button{transition:transform var(--dur-1) var(--ease-out),background-color 150ms,border-color 150ms,color 150ms}
@@ -156,7 +163,7 @@ dialog::backdrop{background:var(--scrim);animation:fade var(--dur-3) var(--ease-
  button{transition-property:color,border-color,background-color}
  button:enabled:active:not(:focus-visible){transform:none}
  dialog[open],dialog::backdrop{animation:fade var(--dur-1)}
- #installBar:not([value]){animation:none}
+ #installBar:not([value]),#upBar:not([value]){animation:none}
 }
 
 #bench{margin-bottom:var(--s4);padding:clamp(12px,2vw,18px)}
@@ -1026,43 +1033,72 @@ async function run(op,r){
  busy=false;render(msg)
 }
 const updates=$('updates')
+let upTimer=null
 updates.onclick=()=>upgrade('state')
+function renderUpdateProgress(box,p){
+ if(!p)return
+ const wrap=put(box,'section','','upProgress')
+ wrap.dataset.state=p.pending?'running':p.success?'done':'failed'
+ const head=put(wrap,'footer','')
+ put(head,'strong',p.status||'')
+ put(head,'small',(p.total?'步骤 '+(p.step||0)+' / '+p.total+' · ':'')+'已用 '+(p.elapsed||0)+' 秒')
+ const bar=put(wrap,'progress','')
+ bar.id='upBar';bar.max=100;bar.ariaLabel='版本更新进度'
+ if(Number.isFinite(p.percent))bar.value=p.percent
+ else if(!p.pending)bar.value=p.success?100:0
+ const foot=put(wrap,'footer','')
+ const pct=Number.isFinite(p.percent)?p.percent+'%':''
+ put(foot,'small',[p.detail,pct].filter(Boolean).join(' · '))
+}
 async function upgrade(key){
- if(!ready||busy||updates.disabled)return
- updates.disabled=true
+ if(!ready||busy||(key!=='progress'&&updates.disabled))return
+ if(upTimer){clearTimeout(upTimer);upTimer=null}
  const panel=$('info'), box=$('body')
- if(key!=='tick'){
-   box.replaceChildren();put(box,'p','正在处理版本信息…')
-   if(!panel.open)panel.showModal()
+ const showModal=key!=='tick'&&!(key==='progress'&&!panel.open)
+ if(showModal){
+   updates.disabled=true
+   if(!panel.open){box.replaceChildren();put(box,'p','正在处理版本信息…');panel.showModal()}
  }
  try{
    const v=await rpc('tools/call',{name:'center_upgrade',arguments:{key,rev:data.rev}})
    if(v.isError)throw Error()
    const s=v.structuredContent||JSON.parse(v.content[0].text)
-   updates.textContent=s.message.includes('切换')?'重启生效':'版本更新'
+   const p=s.progress
+   if(p?.pending){
+     updates.textContent='更新中 '+(Number.isFinite(p.percent)?p.percent+'%':'…')
+   }else{
+     updates.textContent=s.message.includes('切换')?'重启生效':'版本更新'
+   }
    if(key==='tick')return
-   box.replaceChildren()
-   put(box,'h2','管理中心 v__VERSION__')
-   put(box,'p',s.message)
-   put(box,'p','全新安装注册为 mcp-center。迁移保留原注册名，旧名 sidebar-probe 继续有效，无需重复注册。')
-   put(box,'p','自动更新：'+(s.auto?'已开启':'已关闭')+' · 开启后，打开页面时每天最多检查一次，自动安装 GitHub 稳定版，重启生效。')
-   put(box,'p','仅更新管理中心。将信任 rui93989663-arch/Codex-MCP-Center 的发布代码；同源 SHA256 校验不等于签名。')
-   if(s.previous)put(box,'p','可回退至 v'+s.previous+' · 见安装教程')
-   const row=put(box,'div','','row')
-   btn(row,'检查更新',()=>upgrade('check'))
-   btn(row,s.auto?'关闭自动更新':'开启自动更新',()=>upgrade(s.auto?'disable':'enable'))
-   if(s.previous)btn(row,'回退至 v'+s.previous,()=>{
-     $('heading').textContent='回退至 v'+s.previous
-     $('detail').textContent='将切换回上一版本并关闭自动更新。完成后请完全退出并重启 Codex。'
-     $('yes').onclick=()=>{$('modal').close();upgrade('rollback')}
-     $('modal').showModal()
-   })
-   btn(row,'安装最新稳定版',()=>upgrade('install'),'primary')
+   if(showModal){
+     box.replaceChildren()
+     put(box,'h2','管理中心 v__VERSION__')
+     put(box,'p',s.message)
+     if(p)renderUpdateProgress(box,p)
+     put(box,'p','全新安装注册为 mcp-center。迁移保留原注册名，旧名 sidebar-probe 继续有效，无需重复注册。')
+     put(box,'p','自动更新：'+(s.auto?'已开启':'已关闭')+' · 开启后，打开页面时每天最多检查一次，自动安装 GitHub 稳定版，重启生效。')
+     put(box,'p','仅更新管理中心。将信任 rui93989663-arch/Codex-MCP-Center 的发布代码；同源 SHA256 校验不等于签名。')
+     if(s.previous)put(box,'p','可回退至 v'+s.previous+' · 见安装教程')
+     const row=put(box,'div','','row')
+     const running=!!p?.pending
+     btn(row,'检查更新',()=>upgrade('check')).disabled=running
+     btn(row,s.auto?'关闭自动更新':'开启自动更新',()=>upgrade(s.auto?'disable':'enable')).disabled=running
+     if(s.previous)btn(row,'回退至 v'+s.previous,()=>{
+       $('heading').textContent='回退至 v'+s.previous
+       $('detail').textContent='将切换回上一版本并关闭自动更新。完成后请完全退出并重启 Codex。'
+       $('yes').onclick=()=>{$('modal').close();upgrade('rollback')}
+       $('modal').showModal()
+     }).disabled=running
+     btn(row,running?'更新中…':'安装最新稳定版',()=>upgrade('start'),'primary').disabled=running
+     btn(box,'关闭',()=>panel.close())
+   }
+   if(p?.pending){
+     upTimer=setTimeout(()=>upgrade('progress'),500)
+   }
  }catch{
-   if(key!=='tick'){box.replaceChildren();put(box,'p','暂时无法更新，请稍后重试。')}
+   if(showModal){box.replaceChildren();put(box,'p','暂时无法更新，请稍后重试。');btn(box,'关闭',()=>panel.close())}
  }finally{
    updates.disabled=false
-   if(key!=='tick')btn(box,'关闭',()=>panel.close())
  }
 }
 $('cancel').onclick=()=>$('modal').close()

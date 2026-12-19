@@ -663,7 +663,7 @@ def action(a):
     if op=="list":
         return snapshot()
     k=a.get("key","")
-    if op=="upgrade" and k in ("state","check","enable","disable","install","tick","rollback"):
+    if op=="upgrade" and k in ("state","check","enable","disable","install","tick","rollback","start","progress"):
         return control(k)
     if op=="status" and k in deploy.PLANS:return deploy.status(k)
     if op=="doctor":

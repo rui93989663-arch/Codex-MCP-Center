@@ -1,14 +1,15 @@
 """Only stable releases of the upstream project; never use a community URL."""
-import hashlib, io, json, os, re, tempfile, time, urllib.request, zipfile
+import hashlib, io, json, os, re, tempfile, threading, time, urllib.request, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 CODE = Path(__file__).resolve().parent
 ROOT = CODE.parent.parent if CODE.parent.name == "versions" else CODE
 FILES = "server.py center.py updater.py library.py deploy.py community.py handshake.py doctor.py clients.py scenes.json recipes.json market.json catalog.json index.html".split()
 URL = "https://github.com/rui93989663-arch/Codex-MCP-Center/releases/"
 PREFIX = "Codex-MCP-Center/"
+PROGRESS_LOCK = threading.Lock()
 
 def number(v):
     if not re.fullmatch(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", v):
@@ -62,15 +63,33 @@ def stage(root, version, files):
             (work / name).write_bytes(files[name])
         work.rename(dest)
 
-def fetch(path, limit):
+def fetch(path, limit, on_progress=None):
     with urllib.request.urlopen(URL + path, timeout=6) as response:
         u = urlsplit(response.url)
         if u.scheme != "https" or u.hostname not in ("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"):
             raise ValueError("Unexpected release host")
-        data = response.read(limit + 1)
-        if len(data) > limit:
-            raise ValueError("Too large")
-        return data
+        cl = response.headers.get("Content-Length") if getattr(response, "headers", None) else None
+        total = int(cl) if cl and str(cl).isdigit() and int(cl) > 0 else 0
+        if on_progress is None:
+            data = response.read(limit + 1)
+            if len(data) > limit:
+                raise ValueError("Too large")
+            return data
+        buf = bytearray()
+        last = 0.0
+        while True:
+            chunk = response.read(32768)
+            if not chunk:
+                break
+            buf.extend(chunk)
+            if len(buf) > limit:
+                raise ValueError("Too large")
+            now = time.monotonic()
+            if now - last >= 0.15:
+                last = now
+                on_progress(len(buf), total)
+        on_progress(len(buf), total)
+        return bytes(buf)
 
 def latest():
     with urllib.request.urlopen(urllib.request.Request(URL+"latest", method="HEAD"), timeout=6) as response:
@@ -80,12 +99,12 @@ def latest():
         number(version)
         return version
 
-def package(version):
+def package(version, on_progress=None):
     number(version)
     path = "download/v" + version + "/"
     name = "Codex-MCP-Center-v" + version + "-Windows.zip"
     sums = fetch(path+"SHA256SUMS.txt", 4096).decode().split()
-    raw = fetch(path+name, 8 << 20)
+    raw = fetch(path+name, 8 << 20, on_progress) if on_progress is not None else fetch(path+name, 8 << 20)
     if sums != [hashlib.sha256(raw).hexdigest(), name]:
         raise ValueError("Checksum mismatch")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -99,10 +118,106 @@ def package(version):
             result[n] = z.read(item)
         return result
 
+def _write_progress(root, obj):
+    target = root / "update-status.json"
+    with PROGRESS_LOCK:
+        with tempfile.NamedTemporaryFile(dir=root, delete=False) as f:
+            f.write(json.dumps(obj, ensure_ascii=False).encode("utf8"))
+        for attempt in range(12):
+            try:
+                os.replace(f.name, target)
+                break
+            except PermissionError:
+                if attempt == 11:
+                    Path(f.name).unlink(missing_ok=True)
+                    raise
+                time.sleep(0.02)
+
+def read_progress(root=ROOT):
+    target = root / "update-status.json"
+    if not target.is_file():
+        return None
+    for attempt in range(12):
+        try:
+            with PROGRESS_LOCK:
+                obj = json.loads(target.read_text("utf8"))
+            break
+        except (PermissionError, FileNotFoundError):
+            if attempt == 11:
+                return None
+            time.sleep(0.02)
+        except Exception:
+            return None
+    if obj.get("pending") and time.time() - target.stat().st_mtime > 180:
+        return {**obj, "pending": False, "success": False, "status": "更新任务超时或中断，请重试。"}
+    if obj.get("pending") and "started" in obj:
+        obj["elapsed"] = max(0, int(time.time() - obj["started"]))
+    return obj
+
+def start_install(root=ROOT):
+    cur = read_progress(root)
+    if cur and cur.get("pending"):
+        return cur
+    started = time.time()
+    def mark(status, pending=True, step=0, total=4, percent=0, detail="", success=False):
+        _write_progress(root, {
+            "status": status, "pending": pending, "step": step, "total": total,
+            "percent": percent, "detail": detail, "success": success,
+            "started": started, "elapsed": max(0, int(time.time() - started)),
+        })
+    mark("正在检查最新稳定版…", True, 1, 4, 10)
+    def worker():
+        path = root / "versions.json"
+        try:
+            with (root / "update.lock").open("a+b") as lock:
+                lock_file(lock, wait=True)
+                s = json.loads(path.read_text("utf8"))
+                s["checked"] = time.time()
+                v = latest()
+                if number(v) <= number(VERSION):
+                    s["message"] = "已是最新稳定版"
+                    save(path, s)
+                    mark("已是最新稳定版", False, 4, 4, 100, "", True)
+                    return
+                mark(f"正在下载 v{v} 发行包…", True, 2, 4, 15)
+                def on_dl(done, total):
+                    pct = 15 + int(60 * done / total) if total else min(75, 15 + done // 4096)
+                    detail = f"{done // 1024} KB / {total // 1024} KB" if total else f"{done // 1024} KB"
+                    mark(f"正在下载 v{v} 发行包…", True, 2, 4, pct, detail)
+                files = package(v, on_progress=on_dl)
+                mark(f"正在校验并解压 v{v}…", True, 3, 4, 85)
+                stage(root, v, files)
+                s.update(previous=VERSION, active=v, message="发现 v" + v)
+                save(path, s)
+                mark(f"已切换至 v{v}，请完全退出并重启 Codex。", False, 4, 4, 100, "", True)
+        except Exception:
+            try:
+                s = json.loads(path.read_text("utf8"))
+                s["message"] = "检查或校验失败，请检查网络和发行包，当前版本未变。"
+                save(path, s)
+            except Exception:
+                pass
+            mark("检查或校验失败，请检查网络和发行包，当前版本未变。", False, 0, 4, 0, "", False)
+    threading.Thread(target=worker, daemon=True).start()
+    return read_progress(root)
+
 def control(command, root=ROOT):
     path = root / "versions.json"
     if not path.exists():
         return {"message":"请用发行包 install.py 安装后再更新。"}
+    if command == "start":
+        prog = start_install(root)
+        s = json.loads(path.read_text("utf8"))
+        msg = s.get("message", "尚未检查")
+        if s["active"] != VERSION:
+            msg = "已切换至 v"+s["active"]+"，请完全退出并重启 Codex。"
+        return {"message": msg, "auto": s.get("auto", False), "previous": s.get("previous", ""), "progress": prog}
+    if command == "progress":
+        s = json.loads(path.read_text("utf8"))
+        msg = s.get("message", "尚未检查")
+        if s["active"] != VERSION:
+            msg = "已切换至 v"+s["active"]+"，请完全退出并重启 Codex。"
+        return {"message": msg, "auto": s.get("auto", False), "previous": s.get("previous", ""), "progress": read_progress(root)}
     # Serialize the short settings writes and downloads across Codex processes.
     with (root / "update.lock").open("a+b") as lock:
         lock_file(lock)
@@ -141,4 +256,9 @@ def control(command, root=ROOT):
         msg = s.get("message","尚未检查")
         if s["active"] != VERSION:
             msg = "已切换至 v"+s["active"]+"，请完全退出并重启 Codex。"
-        return {"message":msg, "auto":s.get("auto",False), "previous":s.get("previous","")}
+        res = {"message":msg, "auto":s.get("auto",False), "previous":s.get("previous","")}
+        if command == "state":
+            prog = read_progress(root)
+            if prog:
+                res["progress"] = prog
+        return res

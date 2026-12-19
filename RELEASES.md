@@ -1,3 +1,15 @@
+# v2.1.2 · Live Update Progress Bar
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.1.2) 获取 `Codex-MCP-Center-v2.1.2-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+- **版本更新实时进度条**：下载发行包改为 32 KiB 分块流式读取并每 0.5 秒刷新进度（检查 → 下载字节数/百分比 → 校验解压 → 完成），关闭弹窗后顶部「版本更新」按钮仍实时显示进度百分比（`更新中 XX%`），重开弹窗可无缝继续查看。
+
+Adds a real-time 4-step version update progress bar with chunked 32 KiB download streaming, live byte count & percentage feedback in the modal and header button (`更新中 XX%`), and seamless resume when reopening the dialog.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.1.2/docs/INSTALL.md)
+
 # v2.1.1 · Auto-Update Hotfix
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
