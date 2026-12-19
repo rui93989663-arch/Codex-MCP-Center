@@ -5,6 +5,20 @@ from pathlib import Path
 from updater import ROOT, CODE, lock_file
 PLANS=json.loads((CODE/"recipes.json").read_text("utf8"))
 STATE_LOCK=threading.Lock()
+IS_WIN=os.name=="nt"
+
+def venv_bin(root):
+    return root/"env"/("Scripts" if IS_WIN else "bin")
+
+def py_exe(root):
+    return venv_bin(root)/("python.exe" if IS_WIN else "python")
+
+def which_tool(name):
+    candidates=(name+".exe",name+".cmd",name) if IS_WIN else (name,)
+    for cand in candidates:
+        found=shutil.which(cand)
+        if found:return found
+    return None
 
 def location(key):
     return ROOT/"runtimes"/(hashlib.sha256((key+str(PLANS[key])).encode()).hexdigest()[:14])
@@ -14,12 +28,12 @@ def config(key):
     if mode=="http":return {"url":spec}
     root=location(key)
     src=root/"src"
-    scripts=root/"env"/"Scripts"
+    scripts=venv_bin(root)
     if mode=="py":
-        entry=scripts/(args[0]+".exe")
+        entry=scripts/(args[0]+(".exe" if IS_WIN else ""))
         argv=args[1:]
     elif mode=="gitpy":
-        entry=scripts/"python.exe"
+        entry=py_exe(root)
         argv=args if args[0]=="-m" else [str(src/args[0])]
     else:
         entry="node"
@@ -77,15 +91,19 @@ def install(k,repo,progress,notify=lambda *_:None):
     root=location(k)
     root.mkdir(exist_ok=True,parents=True)
     src=root/"src"
-    env={n:v for n,v in os.environ.items() if n.upper() in {
-        "SYSTEMROOT","WINDIR","USERPROFILE","APPDATA","LOCALAPPDATA","PATH","PATHEXT","TEMP","TMP","COMSPEC","PROGRAMFILES","HOMEDRIVE","HOMEPATH"}}
+    if IS_WIN:
+        allow={"SYSTEMROOT","WINDIR","USERPROFILE","APPDATA","LOCALAPPDATA","PATH","PATHEXT","TEMP","TMP","COMSPEC","PROGRAMFILES","HOMEDRIVE","HOMEPATH"}
+        env={n:v for n,v in os.environ.items() if n.upper() in allow}
+    else:
+        allow={"HOME","PATH","TMPDIR","LANG","LC_ALL","USER"}
+        env={n:v for n,v in os.environ.items() if n in allow}
     env.update(GIT_TERMINAL_PROMPT="0",PIP_NO_INPUT="1",PIP_DISABLE_PIP_VERSION_CHECK="1")
     def run(*args,cwd=root):
         monitored(args,cwd,env,notify)
     if mode.startswith("git"):
         progress("正在下载固定提交")
         if not re.fullmatch(r"[0-9a-f]{40}",spec):raise ValueError
-        git=shutil.which("git.exe")
+        git=which_tool("git")
         if not git:raise FileNotFoundError
         if not src.exists():run(git,"init",str(src))
         if not (src/".git").is_dir():raise ValueError
@@ -94,8 +112,8 @@ def install(k,repo,progress,notify=lambda *_:None):
     if mode=="gitjs":
         progress("正在安装 Node 依赖")
         work=src/args[0]
-        npm=shutil.which("npm.cmd")
-        if not npm or not shutil.which("node.exe"):raise FileNotFoundError
+        npm=which_tool("npm")
+        if not npm or not which_tool("node"):raise FileNotFoundError
         run(npm,"ci" if (work/"package-lock.json").exists() else "install","--loglevel=http","--ignore-scripts","--no-audit","--no-fund",cwd=work)
         if len(args)>2:
             progress("正在编译 TypeScript")
@@ -104,7 +122,7 @@ def install(k,repo,progress,notify=lambda *_:None):
     else:
         progress("正在建立独立 Python 环境")
         venv.EnvBuilder(with_pip=True).create(root/"env")
-        py=root/"env/Scripts/python.exe"
+        py=py_exe(root)
         progress("正在安装 Python 依赖")
         pip=[py,"-I","-u","-m","pip","--isolated","install","--prefer-binary"]
         renderer=root/"env/Lib/site-packages/pip/_internal/cli/progress_bars.py"
@@ -163,10 +181,23 @@ def orphan_runtimes(active_keys,root=ROOT):
         found.append((entry,total))
     return found
 
+def _rmtree(entry):
+    def on_err(func,path,exc):
+        err=exc[1] if isinstance(exc,tuple) else exc
+        if isinstance(err,PermissionError):
+            os.chmod(path,0o700)
+            func(path)
+        else:
+            raise err
+    if sys.version_info>=(3,12):
+        shutil.rmtree(entry,onexc=on_err)
+    else:
+        shutil.rmtree(entry,onerror=on_err)
+
 def clean_orphans(active_keys,root=ROOT):
     removed=0
     for entry,_ in orphan_runtimes(active_keys,root):
-        shutil.rmtree(entry,ignore_errors=False)
+        _rmtree(entry)
         removed+=1
     return removed
 

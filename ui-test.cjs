@@ -11,7 +11,12 @@ const parent={postMessage(m){
  called=m.params.name
  calls.push(called)
  if(called==='center_report')reports.push(m.params.arguments)
- const result=called==='center_report'?{markdown:'体检明细',path:m.params.arguments.save?'reports/audit-demo.md':''}:called==='center_upgrade'?{message:'尚未检查',auto:false}:called==='center_test'?{result:'ok'}:state
+ const result=called==='center_report'?{markdown:'体检明细',path:m.params.arguments.save?'reports/audit-demo.md':''}:
+  called==='center_doctor'?{scene:'STM32 调试',toolchains:{'arm-none-eabi-gcc':true,openocd:false},serial_ports:['COM3'],solidworks_years:['2024'],warnings:[],bridges:{'rosbridge (127.0.0.1:9090)':false}}:
+  called==='center_manifest'?(m.params.arguments.key==='export'?{manifest:{schema:'codex-mcp-manifest/v1',scene:'STM32 调试',required:['platformio'],recommended:[],env_vars:[]}}:{diff:{scene:'STM32 调试',active:['platformio'],inactive:[],missing_install:[],unknown:[],missing_env:[]}}):
+  called==='center_migrate'?(m.params.arguments.key==='scan'?{sources:['antigravity'],items:[{id:'ag_demo',source:'antigravity',transport:'本地',command_name:'node',env_keys:['KEY'],has_placeholders:false,valid_id:true,already_in_codex:false}]}:m.params.arguments.key==='export'?{template:'{"mcpServers":{}}'}:{...state,imported:['ag_demo']}):
+  called==='center_upgrade'?{message:'尚未检查',auto:false,previous:'1.9.1'}:
+  called==='center_test'?{result:'ok'}:state
  queueMicrotask(()=>receive({source:parent,data:{jsonrpc:'2.0',id:m.id,result:{structuredContent:result}}}))
 }}
 const ctx={parent,__SCENES__:require("./scenes.json"),__STATE__:state,setTimeout,clearTimeout,addEventListener:(n,f)=>receive=f,document:{getElementById:k=>els[k]??=el(),createElement:el}}
@@ -239,5 +244,26 @@ setImmediate(async()=>{
    assert.equal(buttons.at(-1).className,'ghost')
    assert.equal(buttons[0].className==='primary',['启用','添加','部署'].includes(labels[0]))
  }
+ // v2.0.0 UI checks: rollback button, profile actions, budget guardrail, time-machine, doctor, manifest, Antigravity migrate
+ state.profiles={work:{platformio:true}}
+ state.budget_limit=100
+ state.history=[{ts:123,source:'center',op:'off',keys:['platformio'],changes:[],config_rev:'a'.repeat(64),restorable:true}]
+ els.profiles.onclick()
+ const profileRow=els.body.children.at(-1)
+ assert(profileRow.children.some(x=>x.textContent==='覆盖更新'))
+ assert(profileRow.children.some(x=>x.textContent==='删除'))
+ await els.updates.onclick()
+ assert(els.body.children.at(-2).children.some(x=>x.textContent==='回退至 v1.9.1'))
+ ctx.reports()
+ assert(els.body.children.some(x=>x.children.some(c=>c.textContent==='恢复此版本')))
+ ctx.doctorPanel()
+ await new Promise(setImmediate)
+ assert(els.body.children.some(x=>x.children?.some(c=>c.textContent?.includes('COM3'))))
+ ctx.manifestPanel()
+ await els.body.children.at(-1).children.at(-1).onclick()
+ assert(els.body.children.at(-2).textContent.includes('codex-mcp-manifest/v1'))
+ els.migrateBtn.onclick()
+ await new Promise(setImmediate)
+ assert(els.body.children.some(x=>x.children?.some(lbl=>lbl.children?.some(c=>c.textContent?.includes('ag_demo')))))
  console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual and npm actions OK')
 })

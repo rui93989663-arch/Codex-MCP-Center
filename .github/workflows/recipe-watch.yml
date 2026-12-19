@@ -1,0 +1,85 @@
+name: Watch catalog and recipes
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check recipes on PyPI and catalog repos on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, urllib.request, urllib.error
+          from pathlib import Path
+
+          recipes = json.loads(Path("recipes.json").read_text("utf8"))
+          catalog = json.loads(Path("catalog.json").read_text("utf8"))
+          catalog.update(json.loads(Path("market.json").read_text("utf8")))
+
+          lines = ["## Weekly Catalog & Recipe Watch", "", "### Python Recipe Drift (PyPI)", "",
+                   "| Recipe | Pinned | Latest | Status |", "|---|---|---|---|"]
+          for key, spec in recipes.items():
+              if spec[0] != "py":
+                  continue
+              m = re.fullmatch(r"([A-Za-z0-9_.\-\[\]]+)==([^\s]+)", spec[1])
+              if not m:
+                  lines.append(f"| `{key}` | `{spec[1]}` | — | skipped |")
+                  continue
+              pkg_name = re.sub(r"\[.*\]", "", m.group(1))
+              pinned = m.group(2)
+              try:
+                  with urllib.request.urlopen(f"https://pypi.org/pypi/{pkg_name}/json", timeout=8) as r:
+                      latest = json.loads(r.read())["info"]["version"]
+                  status = "up-to-date" if latest == pinned else "update available"
+              except Exception as exc:
+                  latest = "error"
+                  status = type(exc).__name__
+              lines.append(f"| `{key}` | `{pinned}` | `{latest}` | {status} |")
+
+          lines.extend(["", "### Repository Health (Sampled)", "",
+                        "| Service | Repo | Recorded Stars | Live Stars | Archived |", "|---|---|---|---|---|"])
+          token = os.environ.get("GH_TOKEN", "")
+          headers = {"Accept": "application/vnd.github+json", "User-Agent": "Codex-MCP-Center-Watch"}
+          if token:
+              headers["Authorization"] = f"Bearer {token}"
+          checked = 0
+          for key, item in catalog.items():
+              repo = item.get("repo", "")
+              if not repo or checked >= 30:
+                  continue
+              checked += 1
+              try:
+                  req = urllib.request.Request(f"https://api.github.com/repos/{repo}", headers=headers)
+                  with urllib.request.urlopen(req, timeout=8) as r:
+                      info = json.loads(r.read())
+                  live_stars = info.get("stargazers_count", "?")
+                  archived = "YES" if info.get("archived") else "no"
+              except urllib.error.HTTPError as exc:
+                  live_stars = f"HTTP {exc.code}"
+                  archived = "unknown"
+              except Exception as exc:
+                  live_stars = type(exc).__name__
+                  archived = "unknown"
+              lines.append(f"| `{key}` | `{repo}` | {item.get('stars', 0)} | {live_stars} | {archived} |")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          text = "\n".join(lines) + "\n"
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(text)
+          else:
+              print(text)
+          PY

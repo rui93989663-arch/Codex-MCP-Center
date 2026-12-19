@@ -6,10 +6,12 @@ import center as c
 
 class Workbench(unittest.TestCase):
     def test_stats(self):
-        self.assertEqual(c.tool_stats([]),{"tools":0,"tokens":0})
+        self.assertEqual(c.tool_stats([]),{"tools":0,"tokens":0,"max_tool_tokens":0,"top3_pct":0})
         result=c.tool_stats([{"name":"工具"}])
         self.assertEqual(result["tools"],1)
         self.assertGreater(result["tokens"],0)
+        self.assertGreater(result["max_tool_tokens"],0)
+        self.assertEqual(result["top3_pct"],100)
         self.assertNotIn("工具",str(result))
 
     def test_switch(self):

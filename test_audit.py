@@ -132,7 +132,7 @@ command="demo"
         original=self.cfg.read_bytes()
         self.assertIn("HTTPS",self.act("test","playwright")["result"])
         self.assertIn("command",self.act("test","git-local")["result"])
-        self.assertEqual(c.snapshot()["budget"]["unmeasured"],3)
+        self.assertEqual(c.snapshot()["budget"]["unmeasured"],4)
         self.act("on","memory")
         self.act("undo")
         stats=dict(tools=3,tokens=11,partial=True,ms=5,via="builtin")
@@ -140,7 +140,7 @@ command="demo"
             for k in ["platformio","solidworks"]:
                 self.assertEqual(self.act("test",k)["stats"],stats)
         snap=c.snapshot()
-        self.assertEqual(snap["budget"],dict(measured=2,unmeasured=1,tools=6,tokens=22,partial=True))
+        self.assertEqual(snap["budget"],dict(measured=2,unmeasured=2,tools=6,tokens=22,partial=True))
         self.assertEqual(snap["trend"][-1]["tokens"],22)
         self.assertEqual(set(c.lib.prefs(self.root)["checks"]["platformio"]),{"tools","tokens","ms","partial","fp","ts"})
         self.assertEqual(set(c.action({"op":"report"})),{"markdown"})
@@ -159,7 +159,7 @@ command="demo"
             stream.buffer=[]
             reply=runpy.run_path(str(c.CODE/"server.py"))["reply"]
         tools=reply("tools/list",{})["tools"]
-        self.assertEqual(len(tools),23)
+        self.assertEqual(len(tools),29)
         tool=tools[-1]
         self.assertEqual(tool["name"],"center_report")
         self.assertEqual(tool["annotations"],dict(readOnlyHint=True,destructiveHint=False,openWorldHint=False))

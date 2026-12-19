@@ -1,7 +1,7 @@
 import threading
 import asyncio, copy, hashlib, json, os, re, shutil, subprocess, tempfile, time, tomllib
 import library as lib
-import deploy,community,handshake,updater
+import deploy,community,handshake,updater,doctor,clients
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -12,7 +12,7 @@ TITLE = "MCP 管理中心"
 # A new resource identity prevents old sidebar documents surviving an upgrade.
 SCENES=json.loads((CODE/"scenes.json").read_text("utf8"))
 BUILD = hashlib.sha256(b"".join((CODE/f).read_bytes() for f in
-    ("handshake.py","scenes.json","index.html","catalog.json","market.json","library.py","center.py","server.py","recipes.json","deploy.py","community.py"))).hexdigest()[:12]
+    ("handshake.py","doctor.py","clients.py","scenes.json","index.html","catalog.json","market.json","library.py","center.py","server.py","recipes.json","deploy.py","community.py"))).hexdigest()[:12]
 URI = f"ui://sidebar-probe/center-{VERSION}-{BUILD}.html"
 DATA = {
  "easyeda-pro": ("嘉立创 EDA", "电子设计", "原理图、元件和 PCB 设计辅助"),
@@ -52,21 +52,23 @@ def read(raw):
 
 def cli_path():
     # WindowsApps permits opening a known package path but not listing the root.
-    node = read(CFG.read_bytes()).get("mcp_servers",{}).get("node_repl",{}).get("command","")
-    root = Path("C:/Program Files/WindowsApps")
-    for parent in Path(node).parents:
-        if parent.parent == root and parent.match("OpenAI.Codex_*__2p2nqsd0c76g0"):
-            exe = parent / "app/resources/codex.exe"
-            if exe.is_file():
-                return exe
-    exe = shutil.which("codex.exe")
+    if os.name=="nt":
+        node = read(CFG.read_bytes()).get("mcp_servers",{}).get("node_repl",{}).get("command","")
+        root = Path("C:/Program Files/WindowsApps")
+        for parent in Path(node).parents:
+            if parent.parent == root and parent.match("OpenAI.Codex_*__2p2nqsd0c76g0"):
+                exe = parent / "app/resources/codex.exe"
+                if exe.is_file():
+                    return exe
+    exe = shutil.which("codex.exe" if os.name=="nt" else "codex")
     if not exe:
         raise FileNotFoundError
     return Path(exe)
 
 def extras():
+    kwargs={"creationflags":0x08000000} if os.name=="nt" else {}
     result = subprocess.run([cli_path(),"mcp","list","--json"], cwd=BASE, capture_output=True,
-                            stdin=subprocess.DEVNULL, timeout=12, check=True, creationflags=0x08000000)
+                            stdin=subprocess.DEVNULL, timeout=12, check=True, **kwargs)
     return {x["name"]:x["enabled"] for x in json.loads(result.stdout)}
 
 def preflight():
@@ -74,12 +76,13 @@ def preflight():
     from importlib.util import find_spec
     return {"Python": True, "venv":find_spec("venv") is not None,
             "ensurepip":find_spec("ensurepip") is not None,
-            **{label:bool(shutil.which(name)) for label,name in
-               [("Git","git.exe"),("Node.js","node.exe"),("npm","npm.cmd"),("npx","npx.cmd")]}}
+            **{label:bool(deploy.which_tool(name)) for label,name in
+               [("Git","git"),("Node.js","node"),("npm","npm"),("npx","npx")]}}
 
 JOURNAL_MUTEX=threading.Lock()
 JOURNAL_MAX_ENTRIES=500
 JOURNAL_MAX_BYTES=256*1024
+BACKUP_MAX_FILES=20
 COUNTS=("tools","tokens","measured","unmeasured")
 
 def conflict_warnings(rows):
@@ -147,7 +150,7 @@ def valid_event(e):
     if e["op"]=="check":
         return (set(e)==common|{"perService","total"} and counts(e["total"],COUNTS)
                 and all(ident(k) and counts(v,("tools","tokens","ms")) for k,v in e["perService"].items()))
-    if e["op"] not in ("baseline","external","on","off","add","remove","update","deploy","switch","apply","undo"):
+    if e["op"] not in ("baseline","external","on","off","add","remove","update","deploy","switch","apply","undo","restore","migrate"):
         return False
     if set(e)!=common|{"keys","changes","shape"} or not isinstance(e["changes"],list):return False
     if not isinstance(e["keys"],list) or not all(map(ident,e["keys"])):return False
@@ -210,8 +213,9 @@ def journal(raw,op=None,out=None,key="",sample=None):
                                            for k,v in checks.items()},
                    total={k:budget[k] for k in COUNTS})
         if len(events)>start:rotate(path,events)
-        history=[{k:e[k] for k in ("ts","op","source","keys","changes")} for e in events
-                 if e["op"] not in ("check","baseline")]
+        history=[{**{k:e[k] for k in ("ts","op","source","keys","changes","config_rev")},
+                  "restorable":(BACK/"snaps"/(e["config_rev"]+".toml")).is_file()}
+                 for e in events if e["op"] not in ("check","baseline")]
         trend=[dict(ts=e["ts"],**{k:e["total"][k] for k in COUNTS}) for e in events if e["op"]=="check"]
         return history[-10:],trend[-10:]
     except (OSError,ValueError,TypeError,KeyError,AttributeError,RecursionError):
@@ -258,16 +262,21 @@ def snapshot(record_check=False):
              icon=item.get("icon","code"),market=bool(item and ("title" in item or k in PACK)),
              origin="用户配置" if k in servers else "客户端 / 插件" if installed else "精选目录",
              active=v.get("enabled",True) if k in servers else other.get(k,False),
-             editable=local, test=local and k in catalog and "url" not in v and bool(v.get("command")),
+             editable=local, test=local and "url" not in v and bool(v.get("command")),
              missing_env=missing_env,
              package=pkg, transport="HTTP" if "url" in v else "本地" if k in servers else ""))
     rev=digest(raw)
     saved_checks=prefs.get("checks",{})
-    checks={k:{key:val for key,val in item.items() if key in ("tools","tokens","ms","partial","ts")}
-            for k,item in saved_checks.items()
-            if k in servers and isinstance(item,dict) and item.get("fp")==fingerprint(servers[k])
+    checks={}
+    for k,item in saved_checks.items():
+        if (k in servers and isinstance(item,dict) and item.get("fp")==fingerprint(servers[k])
             and all(type(item.get(n)) is int and item[n]>=0 for n in ("tools","tokens","ms","ts"))
-            and type(item.get("partial")) is bool}
+            and type(item.get("partial")) is bool):
+            entry={key:val for key,val in item.items() if key in ("tools","tokens","ms","partial","ts")}
+            for opt in ("max_tool_tokens","top3_pct"):
+                if type(item.get(opt)) is int and item[opt]>=0:
+                    entry[opt]=item[opt]
+            checks[k]=entry
     budget=budget_for(rows,checks)
     history,trend=[],[]
     with JOURNAL_MUTEX, journal_lock() as lock:
@@ -290,30 +299,49 @@ def snapshot(record_check=False):
                 interrupted.append(key)
         except (ValueError,OSError,KeyError,TypeError,AttributeError):
             continue
-    return dict(budget=budget,history=history,trend=trend,rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],
+    budget_limit=prefs.get("budget_limit",0)
+    if type(budget_limit) is not int or budget_limit<0:budget_limit=0
+    return dict(budget=budget,budget_limit=budget_limit,history=history,trend=trend,rows=rows,rev=rev,warn=warn,undo=(BACK/rev).exists(),profiles=prefs["profiles"],
                 channel=feed.get("source",""),running=running,environment=preflight(),interrupted=interrupted,
                 checks=checks,orphans=orphans)
+
+def _format_server_block(k,cfg,nl):
+    block=nl+f'[mcp_servers.{k}]'+nl
+    env=cfg.get("env")
+    for field,val in cfg.items():
+        if field=="env":continue
+        block+=field+' = '+json.dumps(val,ensure_ascii=False)+nl
+    if isinstance(env,dict) and env:
+        block+=f'[mcp_servers.{k}.env]'+nl
+        for ek,ev in env.items():
+            block+=json.dumps(str(ek),ensure_ascii=False)+' = '+json.dumps(str(ev),ensure_ascii=False)+nl
+    return block
 
 def change(raw,k,op,target=None):
     data=read(raw)
     servers=data["mcp_servers"]
-    text=raw.decode("utf8")
+    bom=raw.startswith(b"\xef\xbb\xbf")
+    text=raw.decode("utf-8-sig")
     nl="\r\n" if "\r\n" in text else "\n"
     pkg=PACK.get(k) or lib.prefs(BASE)["imports"].get(k,{}).get("pkg")
-    if op=="deploy":
+    if op=="migrate":
+        if k in servers or not isinstance(target,dict) or not re.fullmatch(r"[\w-]+",k):raise ValueError
+        servers[k]=target
+        text+=_format_server_block(k,target,nl)
+    elif op=="deploy":
         if k in servers or k not in deploy.PLANS:raise ValueError
         cfg=deploy.config(k)
         servers[k]=cfg
-        text+=nl+f'[mcp_servers.{k}]'+nl
-        for field,val in cfg.items():
-            if field=="env":text+='[mcp_servers.platformio.env]'+nl+'PLATFORMIO_MCP_POLICY = "build_only"'+nl
-            else:text+=field+' = '+json.dumps(val,ensure_ascii=False)+nl
+        text+=_format_server_block(k,cfg,nl)
     elif op=="remove" and deploy.owned(k,servers[k]):
-        start=text.index("[mcp_servers."+k+"]")
-        end=re.search(r"(?m)^\[(?!mcp_servers\."+re.escape(k)+r"\.env\])",text[start+1:])
-        block=text[start:start+1+end.start() if end else None]
+        m=re.search(r'(?m)^\[mcp_servers\.'+re.escape(k)+r'\][ \t]*(?:#[^\r\n]*)?\r?$',text)
+        if not m:raise ValueError
+        start=m.start()
+        end=re.search(r"(?m)^\[(?!mcp_servers\."+re.escape(k)+r"\.env\])",text[m.end():])
+        stop=m.end()+end.start() if end else None
+        block=text[start:stop]
         if any(line.lstrip().startswith("#") for line in block.splitlines()):raise ValueError
-        text=text.replace(block,"",1)
+        text=text[:start]+(text[stop:] if stop is not None else "")
         del servers[k]
     elif op in ("remove","update"):
         if not lib.managed(servers[k],pkg) or (op=="update" and not target):
@@ -322,7 +350,7 @@ def change(raw,k,op,target=None):
         if read(out)!=data: raise ValueError
         return out
     elif op=="add":
-        if not pkg or k in servers or not shutil.which("npx"):
+        if not pkg or k in servers or not deploy.which_tool("npx"):
             raise ValueError
         servers[k]={"command":"npx","args":["-y",pkg]}
         text+=nl+f'[mcp_servers.{k}]'+nl+'command = "npx"'+nl+'args = '+json.dumps(servers[k]["args"])+nl
@@ -340,14 +368,28 @@ def change(raw,k,op,target=None):
         line='enabled = '+str(flag).lower()
         section,count=re.subn(r'(?m)^[ \t]*enabled[ \t]*=[ \t]*(?:true|false)',line,tail[:n])
         text=text[:m.end()]+(section if count else line+nl+section)+tail[n:]
-    out=text.encode()
+    out=text.encode("utf8")
+    if bom:out=b"\xef\xbb\xbf"+out
     if read(out)!=data:
         raise ValueError
     return out
 
+def _prune_dir(folder,exclude=()):
+    try:
+        items=[p for p in folder.iterdir() if p.is_file() and not p.is_symlink() and p.name not in exclude]
+    except OSError:
+        return
+    if len(items)<=BACKUP_MAX_FILES:return
+    items.sort(key=lambda p:p.stat().st_mtime,reverse=True)
+    for old in items[BACKUP_MAX_FILES:]:
+        try:old.unlink(missing_ok=True)
+        except OSError:pass
+
 def save(raw,out,op,key=""):
     if raw==out:return
     BACK.mkdir(exist_ok=True)
+    snaps=BACK/"snaps"
+    snaps.mkdir(exist_ok=True)
     with (BACK/"lock").open("a+b") as lock:
         updater.lock_file(lock)
         if CFG.is_symlink() or CFG.read_bytes()!=raw:
@@ -356,20 +398,32 @@ def save(raw,out,op,key=""):
         with tempfile.NamedTemporaryFile(dir=CFG.parent,delete=False) as f:
             f.write(out)
         try:
-            (BACK/digest(out)).write_bytes(raw)
+            raw_rev=digest(raw)
+            out_rev=digest(out)
+            (BACK/out_rev).write_bytes(raw)
+            (snaps/(raw_rev+".toml")).write_bytes(raw)
+            (snaps/(out_rev+".toml")).write_bytes(out)
             if CFG.read_bytes()!=raw:
                 raise ValueError
             with JOURNAL_MUTEX, journal_lock() as audit:
                 if CFG.read_bytes()!=raw:raise ValueError
                 os.replace(f.name,CFG)
                 if audit:journal(raw,op,out,key)
+            _prune_dir(BACK,exclude=("lock",))
+            _prune_dir(snaps)
         finally:
             Path(f.name).unlink(missing_ok=True)
 
 def tool_stats(tools):
     # Only transport counts to the UI, never the schemas or descriptions.
-    payload=json.dumps(tools,ensure_ascii=False,separators=(",",":")).encode("utf8")
-    return {"tools":len(tools),"tokens":(len(payload)+3)//4 if tools else 0}
+    if not tools:
+        return {"tools":0,"tokens":0,"max_tool_tokens":0,"top3_pct":0}
+    sizes=[len(json.dumps(t,ensure_ascii=False,separators=(",",":")).encode("utf8")) for t in tools]
+    total_raw=sum(sizes)
+    payload_len=total_raw+max(0,len(sizes)-1)+2
+    max_tool_tokens=(max(sizes)+3)//4
+    top3_pct=min(100,round(sum(sorted(sizes,reverse=True)[:3])*100/total_raw)) if total_raw else 0
+    return {"tools":len(tools),"tokens":(payload_len+3)//4,"max_tool_tokens":max_tool_tokens,"top3_pct":top3_pct}
 
 async def check(v):
     try:
@@ -385,10 +439,20 @@ async def check(v):
         async with asyncio.timeout(18), stdio_client(params,errlog=sink) as (r,w):
             async with ClientSession(r,w) as session:
                 await session.initialize()
-                page=await session.list_tools()
-                tools=[t.model_dump(mode="json",by_alias=True,exclude_none=True) for t in page.tools]
-                stats=dict(tool_stats(tools),via="sdk")
-                stats["partial"]=bool(getattr(page,"nextCursor",None) or getattr(page,"next_cursor",None))
+                tools=[]
+                cursor=None
+                partial=False
+                for _ in range(handshake.MAX_PAGES):
+                    page=await (session.list_tools(cursor=cursor) if cursor else session.list_tools())
+                    batch=[t.model_dump(mode="json",by_alias=True,exclude_none=True) for t in page.tools]
+                    taken=batch[:handshake.MAX_TOOLS-len(tools)]
+                    tools.extend(taken)
+                    next_cur=getattr(page,"nextCursor",None) or getattr(page,"next_cursor",None)
+                    partial=len(taken)<len(batch) or bool(next_cur)
+                    if not next_cur or len(tools)==handshake.MAX_TOOLS:
+                        break
+                    cursor=next_cur
+                stats=dict(tool_stats(tools),via="sdk",partial=partial)
                 stats["ms"]=max(1,int((time.monotonic()-started)*1000))
                 return stats
 
@@ -435,15 +499,61 @@ def action(a):
     if op=="list":
         return snapshot()
     k=a.get("key","")
-    if op=="upgrade" and k in ("state","check","enable","disable","install","tick"):
+    if op=="upgrade" and k in ("state","check","enable","disable","install","tick","rollback"):
         return control(k)
     if op=="status" and k in deploy.PLANS:return deploy.status(k)
+    if op=="doctor":
+        servers=read(CFG.read_bytes()).get("mcp_servers",{})
+        return doctor.diagnose(k or "all",servers,probe=(a.get("target")=="probe"))
+    if op=="manifest":
+        snap=snapshot()
+        servers=read(CFG.read_bytes()).get("mcp_servers",{})
+        if k=="export":
+            return {"manifest":clients.build_manifest(a.get("target","custom"),snap["rows"],servers)}
+        return {"diff":clients.diff_manifest(k,snap["rows"],servers)}
     raw=CFG.read_bytes()
     if digest(raw)!=a.get("rev"):
         raise ValueError
     p=lib.prefs(BASE)
     entries={**CATALOG,**p["imports"]}
     servers=read(raw)["mcp_servers"]
+    if op=="migrate":
+        if k=="scan":
+            return clients.scan_antigravity(servers.keys(),raw_json=a.get("target") or None)
+        if k=="export":
+            return {"template":clients.export_antigravity_template(servers)}
+        req=json.loads(k)
+        ids=req.get("ids") if isinstance(req,dict) else None
+        if not isinstance(ids,list) or not ids or not all(isinstance(i,str) for i in ids):
+            raise ValueError
+        available=clients.collect_antigravity_configs(raw_json=req.get("raw") or None)
+        out=raw
+        imported=[]
+        for ident in ids:
+            if ident in servers or ident not in available:
+                continue
+            out=change(out,ident,"migrate",available[ident])
+            imported.append(ident)
+        if out!=raw:
+            save(raw,out,"migrate",",".join(imported))
+        result=snapshot()
+        result["imported"]=imported
+        return result
+    if op=="budget":
+        if not re.fullmatch(r"\d{1,6}",str(k)):raise ValueError
+        limit=int(k)
+        if limit>500000:raise ValueError
+        p["budget_limit"]=limit
+        lib.store(BASE,p)
+        return snapshot()
+    if op=="restore":
+        if not re.fullmatch(r"[0-9a-f]{64}",k):raise ValueError
+        snap_file=BACK/"snaps"/(k+".toml")
+        if not snap_file.is_file():raise ValueError
+        target_bytes=snap_file.read_bytes()
+        read(target_bytes)
+        save(raw,target_bytes,"restore",k)
+        return snapshot()
     if op=="switch":
         if not isinstance(k,str) or len(k)>16384:raise ValueError
         changes=json.loads(k)
@@ -471,15 +581,26 @@ def action(a):
         return snapshot()
     if op=="deploy":
         if k not in deploy.PLANS or k in servers or k in extras():raise ValueError
-        out=change(raw,k,op)
         if deploy.PLANS[k][0]=="http":
+            out=change(raw,k,op)
             save(raw,out,op,k)
             return snapshot()
-        return deploy.start(k,CATALOG[k]["repo"],lambda:save(raw,out,op,k))
+        def commit_deploy():
+            fresh=CFG.read_bytes()
+            if k in read(fresh).get("mcp_servers",{}):
+                raise ValueError
+            fresh_out=change(fresh,k,"deploy")
+            save(fresh,fresh_out,"deploy",k)
+        return deploy.start(k,CATALOG[k]["repo"],commit_deploy)
     if op=="favorite":
         if k not in entries and k not in servers and not re.fullmatch("community-[a-f0-9]{16}",k) and k not in extras(): raise ValueError
         fav=set(p["stars"])
         p["stars"]=sorted(fav^{k})
+        lib.store(BASE,p)
+        return snapshot()
+    if op=="unprofile":
+        if k not in p["profiles"]:raise ValueError
+        del p["profiles"][k]
         lib.store(BASE,p)
         return snapshot()
     if op in ("profile","apply"):
@@ -487,7 +608,7 @@ def action(a):
         flags={i:v.get("enabled",True) for i,v in servers.items()
                if i not in ("node_repl","sidebar-probe","mcp-center") and re.fullmatch(r"[\w-]+",i)}
         if op=="profile":
-            if k in p["profiles"]: raise ValueError
+            if k in p["profiles"] and a.get("target")!="overwrite": raise ValueError
             p["profiles"][k]=flags
             lib.store(BASE,p)
             return snapshot()
@@ -524,7 +645,7 @@ def action(a):
             return {"result":"远程 HTTPS 服务不支持本地 stdio 握手，请在 Codex 中验证连接"}
         if not v.get("command"):
             return {"result":"缺少启动程序 command，请检查配置"}
-        if k not in entries or k=="node_repl" or not v.get("enabled",True):
+        if k=="node_repl" or k in ("sidebar-probe","mcp-center") or not v.get("enabled",True):
             raise ValueError
         if not shutil.which(v["command"]):
             return {"result":"找不到启动程序，请检查安装路径和 PATH"}
@@ -532,7 +653,11 @@ def action(a):
             stats=asyncio.run(check(v))
             p=lib.prefs(BASE)
             checks=dict(p.get("checks",{}))
-            checks[k]={**{n:stats[n] for n in ("tools","tokens","ms","partial")},"fp":fingerprint(v),"ts":int(time.time())}
+            rec={**{n:stats[n] for n in ("tools","tokens","ms","partial")},"fp":fingerprint(v),"ts":int(time.time())}
+            for opt in ("max_tool_tokens","top3_pct"):
+                if type(stats.get(opt)) is int and stats[opt]>=0:
+                    rec[opt]=stats[opt]
+            checks[k]=rec
             p["checks"]=checks
             lib.store(BASE,p)
             fresh=snapshot(record_check=True)

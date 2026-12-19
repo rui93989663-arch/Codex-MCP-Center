@@ -46,6 +46,7 @@ def discover(proc):
     request("notifications/initialized", None, {})
     params = {}
     count = size = 0
+    sizes = []
     for page in range(MAX_PAGES):
         result = request("tools/list", page + 2, params)
         batch = result.get("tools")
@@ -55,7 +56,9 @@ def discover(proc):
         for tool in taken:
             if not isinstance(tool, dict) or not isinstance(tool.get("name"), str):
                 raise ValueError("Invalid tool")
-            size += len(json.dumps(tool, ensure_ascii=False, separators=(",", ":")).encode()) + 1
+            tool_len = len(json.dumps(tool, ensure_ascii=False, separators=(",", ":")).encode())
+            sizes.append(tool_len)
+            size += tool_len + 1
         count += len(taken)
         cursor = result.get("nextCursor")
         if cursor is not None and not isinstance(cursor, str):
@@ -64,8 +67,13 @@ def discover(proc):
         if not cursor or count == MAX_TOOLS:
             break
         params = {"cursor": cursor}
+    total_raw = sum(sizes)
+    max_tool_tokens = (max(sizes) + 3) // 4 if sizes else 0
+    top3_pct = min(100, round(sum(sorted(sizes, reverse=True)[:3]) * 100 / total_raw)) if total_raw else 0
     # Each tool includes one separator, leaving one bracket byte to add.
-    return dict(tools=count, tokens=(size+4)//4 if count else 0, partial=partial, via="builtin")
+    return dict(tools=count, tokens=(size+4)//4 if count else 0,
+                max_tool_tokens=max_tool_tokens, top3_pct=top3_pct,
+                partial=partial, via="builtin")
 
 
 def stop(proc):

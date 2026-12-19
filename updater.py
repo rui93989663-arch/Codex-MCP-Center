@@ -3,10 +3,10 @@ import hashlib, io, json, os, re, tempfile, time, urllib.request, zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.9.1"
+VERSION = "2.0.0"
 CODE = Path(__file__).resolve().parent
 ROOT = CODE.parent.parent if CODE.parent.name == "versions" else CODE
-FILES = "server.py center.py updater.py library.py deploy.py community.py handshake.py scenes.json recipes.json market.json catalog.json index.html".split()
+FILES = "server.py center.py updater.py library.py deploy.py community.py handshake.py doctor.py clients.py scenes.json recipes.json market.json catalog.json index.html".split()
 URL = "https://github.com/rui93989663-arch/Codex-MCP-Center/releases/"
 PREFIX = "Codex-MCP-Center/"
 
@@ -111,6 +111,18 @@ def control(command, root=ROOT):
             s.update(auto=False)
         elif command == "enable":
             s.update(auto=True, checked=0)
+        elif command == "rollback":
+            prev = s.get("previous", "")
+            try:
+                number(prev)
+                script = root / "server-legacy.py" if prev == "1.4.0" else root / "versions" / prev / "server.py"
+                if not script.is_file():
+                    raise FileNotFoundError
+            except Exception:
+                s["message"] = "未找到可回退的上一版本。"
+            else:
+                s.update(active=prev, previous=s.get("active", VERSION), auto=False)
+                s["message"] = "已回退至 v"+prev+"，请完全退出并重启 Codex。"
         elif command in ("check","install","tick") and s["active"] == VERSION:
             if command != "tick" or (s.get("auto") and time.time()-s.get("checked",0)>86400):
                 s["checked"] = time.time()

@@ -56,7 +56,8 @@ def edit(raw,key,servers,replacement=None):
     # Only manage simple, uncustomized npx entries. Caller verifies the full TOML.
     v=servers[key]
     if set(v)-{"args","command","enabled"}: raise ValueError
-    text=raw.decode()
+    bom=raw.startswith(b"\xef\xbb\xbf")
+    text=raw.decode("utf-8-sig")
     m=re.search(r'(?ms)^\[mcp_servers\.'+re.escape(key)+r'\][ \t]*\r?\n.*?(?=^[ \t]*\[|\Z)',text)
     if not m:raise ValueError
     if replacement:
@@ -65,4 +66,5 @@ def edit(raw,key,servers,replacement=None):
     else:
         block="".join(x for x in m[0].splitlines(True) if x.lstrip().startswith("#") or not x.strip())
         del servers[key]
-    return (text[:m.start()]+block+text[m.end():]).encode()
+    out=(text[:m.start()]+block+text[m.end():]).encode("utf8")
+    return b"\xef\xbb\xbf"+out if bom else out

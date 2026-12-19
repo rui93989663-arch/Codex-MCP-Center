@@ -1,3 +1,17 @@
+# v2.0.0 · Cross-Platform & Antigravity
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.0.0) 获取 `Codex-MCP-Center-v2.0.0-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+- **可靠性修复**：后台部署完成后改为在锁内重新读取最新 `config.toml` 提交，消除并发修改竞态；Windows 清理孤立 Git 源码目录支持自动解除只读属性；`[mcp_servers.<id>.env]` 改为通用序列化；统一兼容 UTF-8 BOM 并使用锚定正则删除区块；`mcp` SDK 体检分支补齐多页分页；自定义本地服务现已支持体检与预算统计。
+- **治理升级**：新增配置时光机（`backups/snaps/` 内容寻址快照 + 20 份轮转上限 + 变更记录一键恢复）；新增上下文预算护栏与工具级膨胀透视（`max_tool_tokens` / `top3_pct` + 切换预览一键按预算精简）；新增只读硬件与桥接诊断医生（STM32 工具链、串口列表、SolidWorks 年份与可选本地 TCP 端口探针）；项目组合支持覆盖更新与删除；版本更新弹窗新增一键回退至上一版本按钮。
+- **生态与跨平台**：新增 Antigravity 配置迁移（扫描/粘贴 `mcp_config.json` 选择性导入与无密钥模板导出，暂不支持 Claude Code）；新增无密钥 `.codex-mcp.json` 团队清单导出与校验；新增 `.github/workflows/recipe-watch.yml` 每周目录与配方巡检；`install.py`、`deploy.py`、`center.py` 完成 POSIX 跨平台抽象。
+
+Reliability fixes (race-free delayed deploy commits, read-only `.git` cleanup on Windows, generic `.env` TOML serialization, UTF-8 BOM handling, paginated SDK discovery, custom local server audits), governance upgrades (Config Time-Machine with 20-snapshot rotation, Budget Guardrail & tool-level bloat metrics, read-only Hardware & Bridge Doctor, profile delete/overwrite, UI rollback button), Antigravity `mcp_config.json` migration/export, `.codex-mcp.json` team manifests, weekly `recipe-watch.yml` workflow, and cross-platform POSIX support. Claude Code migration is not included yet.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.0.0/docs/INSTALL.md)
+
 # v1.9.1 · Windows
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

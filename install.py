@@ -1,4 +1,4 @@
-"""Run from an extracted release on Windows: python -I install.py"""
+"""Run from an extracted release: python -I install.py"""
 import os,sys,subprocess,shutil,json
 from pathlib import Path
 
@@ -7,14 +7,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from updater import VERSION, FILES, save, stage
 def main():
     src=Path(__file__).resolve().parent
-    if sys.platform!="win32" or sys.version_info < (3,11):
-        sys.exit("Requires Windows and Python 3.11 or later (3.13 recommended)")
+    if sys.version_info < (3,11):
+        sys.exit("Requires Python 3.11 or later (3.13 recommended)")
     home=Path(os.environ.get("CODEX_HOME") or Path.home()/".codex").resolve()
     target=home/"mcp"/"mcp-center"
     if set(sys.argv[1:])-{"--check","--upgrade"}:sys.exit("Unknown option")
     upgrading="--upgrade" in sys.argv
-    codex=shutil.which("codex.exe")
-    if not codex:
+    codex=shutil.which("codex.exe" if sys.platform=="win32" else "codex")
+    if not codex and sys.platform=="win32":
         result=subprocess.check_output(["powershell.exe","-NoProfile","-Command","(Get-AppxPackage OpenAI.Codex).InstallLocation"],text=True).strip()
         if result and Path(result).is_absolute():
             codex=str(Path(result)/"app/resources/codex.exe")
