@@ -279,6 +279,46 @@ class V2Features(unittest.TestCase):
         self.assertTrue(scan["items"][0]["disabled"])
         self.assertNotIn("center", clients.collect_codex_configs(cx_cfg))
 
+    def test_antigravity_installer_and_env_and_enable_all(self):
+        import install
+        fake_plugins = self.root / "ag_inst_plugins"
+        with patch.dict(os.environ, {"ANTIGRAVITY_PLUGINS": str(fake_plugins)}):
+            install.install_antigravity(c.CODE, check_only=True)
+            self.assertFalse((fake_plugins / "codex-mcp-center").exists())
+            install.install_antigravity(c.CODE, check_only=False)
+        dest = fake_plugins / "codex-mcp-center"
+        self.assertTrue((dest / "ag_server.py").is_file())
+        self.assertTrue((dest / "assets" / "logo.svg").is_file())
+        pj = json.loads((dest / "plugin.json").read_text("utf8"))
+        mc = json.loads((dest / "mcp_config.json").read_text("utf8"))
+        self.assertEqual(pj["version"], u.VERSION)
+        self.assertIn("center", mc["mcpServers"])
+
+        # center_env in Codex mode writes secret to TOML only (never journal/report/snapshot)
+        secret = "ULTRA_SECRET_ENV_VALUE_999"
+        snap_cx = self.act("env", json.dumps({"id": "platformio", "var": "MY_API_KEY", "value": secret}))
+        self.assertEqual(c.read(self.cfg.read_bytes())["mcp_servers"]["platformio"]["env"]["MY_API_KEY"], secret)
+        self.assertNotIn(secret, json.dumps(snap_cx))
+        self.assertNotIn(secret, (self.root / "journal.jsonl").read_text("utf8"))
+        self.assertNotIn(secret, c.action({"op": "report"})["markdown"])
+
+        # center_env and migrate enable_all in Antigravity mode
+        ag_cfg = self.root / "ag_env.json"
+        ag_cfg.write_text(json.dumps({"mcpServers": {"demo": {"command": "node", "args": ["s.js"]}}}), "utf8")
+        self.cfg.write_text('[mcp_servers.off_srv]\ncommand="demo"\nenabled=false\n', "utf8")
+        with patch.multiple(c, AG_CFG=ag_cfg, AG_PLUGINS=fake_plugins, HARNESS="antigravity", extras=c._ag_extras), \
+             patch.object(c, "_refresh_ag_mcp"):
+            try:
+                rev = c.snapshot()["rev"]
+                snap_ag = c.action({"op": "env", "key": json.dumps({"id": "demo", "var": "AG_TOKEN", "value": secret}), "rev": rev})
+                self.assertEqual(json.loads(ag_cfg.read_text("utf8"))["mcpServers"]["demo"]["env"]["AG_TOKEN"], secret)
+                self.assertNotIn(secret, json.dumps(snap_ag))
+                imp = c.action({"op": "migrate", "key": json.dumps({"ids": ["off_srv"], "enable_all": True}), "rev": snap_ag["rev"]})
+                self.assertEqual(imp["imported"], ["off_srv"])
+                self.assertNotIn("disabled", json.loads(ag_cfg.read_text("utf8"))["mcpServers"]["off_srv"])
+            finally:
+                c.HARNESS = "codex"
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,3 +1,18 @@
+# v2.1.0 · Antigravity Installer, Env Drawer & Smart Switch
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.1.0) 获取 `Codex-MCP-Center-v2.1.0-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。
+
+- **Antigravity 一键安装器**：`install.py` 新增 `--target codex|antigravity|all`，一条命令即可部署为 Antigravity 原生 MCP App 插件；新增 `docs/ANTIGRAVITY.md` 安装指南，`updater.FILES` 纳入 `ag_server.py`。
+- **零明文环境变量引导抽屉**：新增 `center_env` 工具与卡片/详情「配置环境变量」入口，支持复制 PowerShell 设置命令或通过密码框直接写入当前宿主配置（绝不写入日志、报告或回显至界面）。
+- **智能最小启用方案**：切换预览新增「智能最小启用方案」，一键保留当前场景、消解硬件/桥接互斥组并结合预算上限自动精简超标项。
+- **跨宿主同步体验优化**：从 Codex 同步到 Antigravity 时支持勾选「导入时自动启用（不继承原宿主的停用状态）」，并在 Antigravity 模式下启用服务后提示原生列表 `tools disabled` 确认机制。
+
+Adds one-click Antigravity installation (`install.py --target antigravity|all`, `docs/ANTIGRAVITY.md`, `ag_server.py` in `updater.FILES`), secret-free guided environment variable configuration (`center_env`), a Smart Minimal Enable Set button in switch preview, and `enable_all` sync polish with Antigravity `tools disabled` guidance.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.1.0/docs/INSTALL.md)
+
 # v2.0.1 · Bugfix & Dual-Harness
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

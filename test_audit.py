@@ -159,7 +159,7 @@ command="demo"
             stream.buffer=[]
             reply=runpy.run_path(str(c.CODE/"server.py"))["reply"]
         tools=reply("tools/list",{})["tools"]
-        self.assertEqual(len(tools),30)
+        self.assertEqual(len(tools),31)
         tool=tools[-1]
         self.assertEqual(tool["name"],"center_report")
         self.assertEqual(tool["annotations"],dict(readOnlyHint=True,destructiveHint=False,openWorldHint=False))

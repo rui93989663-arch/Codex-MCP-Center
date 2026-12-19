@@ -406,6 +406,43 @@ function budgetPanel(){
  },'primary')
  panel.showModal()
 }
+function envPanel(r){
+ const panel=$('info'),box=$('body')
+ box.replaceChildren()
+ put(box,'b','配置环境变量 · '+r.title)
+ put(box,'p','密钥仅写入当前宿主的配置文件（config.toml 或 mcp_config.json），不会写入日志、报告或回显至界面。')
+ const vars=r.missing_env||[]
+ if(!vars.length){put(box,'p','当前没有检测到缺失的环境变量。')}
+ const status=put(box,'p','')
+ for(const name of vars){
+   put(box,'h3',name)
+   put(box,'code','[Environment]::SetEnvironmentVariable("'+name+'", "<你的密钥>", "User")')
+   const row=put(box,'div','','row')
+   const input=put(row,'input','')
+   input.type='password';input.autocomplete='off';input.ariaLabel=name+' 的值'
+   input.placeholder='粘贴 '+name+' 的值…'
+   const saveBtn=btn(row,'写入配置',async()=>{
+     const val=input.value
+     if(!val){status.textContent='请先输入 '+name+' 的值。';return}
+     saveBtn.disabled=true
+     try{
+       const payload=JSON.stringify({id:r.id,var:name,value:val})
+       const v=await rpc('tools/call',{name:'center_env',arguments:{key:payload,rev:data.rev}})
+       input.value=''
+       if(v.isError)throw Error()
+       data=v.structuredContent||JSON.parse(v.content[0].text)
+       measured.clear();syncChecks(data);render()
+       status.textContent='已写入 '+name+'（值已隐藏，不记录至日志）。'
+     }catch{
+       input.value=''
+       status.textContent='写入失败，请刷新后重试。'
+     }finally{saveBtn.disabled=false}
+   },'primary')
+ }
+ const foot=put(box,'footer','')
+ btn(foot,'关闭',()=>{panel.close();box.replaceChildren()})
+ panel.showModal();panel.scrollTop=0
+}
 function migratePanel(){
  const isAG=data.harness==='antigravity'
  const panel=$('info'),box=$('body')
@@ -416,6 +453,9 @@ function migratePanel(){
  paste.ariaLabel='粘贴 Antigravity mcp_config.json';paste.spellcheck=false
  paste.placeholder='可选：粘贴 Antigravity mcp_config.json 内容…'
  const list=put(box,'div','')
+ const autoWrap=put(box,'label',''),autoEnable=put(autoWrap,'input','')
+ autoEnable.type='checkbox';autoEnable.checked=isAG
+ put(autoWrap,'span','导入时自动启用（不继承原宿主的停用状态）')
  const status=put(box,'p','')
  const out=put(box,'pre','')
  out.style.whiteSpace='pre-wrap'
@@ -460,7 +500,7 @@ function migratePanel(){
  btn(foot,'导入选中项',()=>{
    const ids=checks.filter(([,cb])=>cb.checked).map(([id])=>id)
    if(!ids.length){status.textContent='请先勾选要导入的服务。';return}
-   const payload=JSON.stringify({ids,raw:paste.value.trim()||''})
+   const payload=JSON.stringify({ids,raw:paste.value.trim()||'',enable_all:!!autoEnable.checked})
    panel.close();run('migrate',{id:payload})
  },'primary')
  panel.showModal();panel.scrollTop=0
@@ -563,6 +603,30 @@ function switchScene(labels){
    }
    update()
  })
+ btn(foot,'智能最小启用方案',()=>{
+   for(const [r,f] of choices)f.checked=labels.has(r.id)
+   const seen=new Set()
+   const ordered=[...choices].filter(([,f])=>f.checked).sort((a,b)=>{
+     if(a[0].active!==b[0].active)return Number(b[0].active)-Number(a[0].active)
+     return (measured.get(a[0].id)?.tokens||0)-(measured.get(b[0].id)?.tokens||0)
+   })
+   for(const [r,f] of ordered){
+     const grp=CONFLICTS.find(([,g])=>g.has(r.id))?.[0]
+     if(grp&&seen.has(grp))f.checked=false
+     else if(grp)seen.add(grp)
+   }
+   const limit=data.budget_limit||0
+   if(limit>0){
+     const heavy=[...choices].filter(([,f])=>f.checked)
+       .sort((a,b)=>(measured.get(b[0].id)?.tokens||0)-(measured.get(a[0].id)?.tokens||0))
+     for(const [,f] of heavy){
+       const cur=projectedBudget(Object.fromEntries(choices.filter(([r,x])=>r.active!==x.checked).map(([r,x])=>[r.id,x.checked])))
+       if(cur.tokens<=limit)break
+       if(choices.filter(([,x])=>x.checked).length>1)f.checked=false
+     }
+   }
+   update()
+ })
  const rev=data.rev
  let changes
  const apply=btn(foot,'确认切换',()=>{
@@ -657,6 +721,7 @@ function details(r){
  put(box,'p',r.desc)
  if(r.missing_env?.length){
    put(box,'p','缺少环境变量：'+r.missing_env.join('、')+'（仅检查变量名是否已设置，不读取值）','caution')
+   btn(box,'配置环境变量',()=>envPanel(r),'primary').disabled=!ready||busy
  }
  if(checks(r)){
    put(box,'h3','安装前预检')
@@ -855,7 +920,7 @@ function render(msg=''){
  fav.ariaLabel=r.title+'：'+fav.title
  put(card,'p',r.desc);put(card,'output',tests.get(r.id)||'')
  if(bench.labels)put(card,'div',bench.labels.get(r.id),'hint')
- if(r.missing_env?.length)put(card,'small','缺少环境变量：'+r.missing_env.join('、'),'caution')
+ if(r.missing_env?.length){put(card,'small','缺少环境变量：'+r.missing_env.join('、'),'caution');if(r.editable)btn(card,'配置环境变量',()=>envPanel(r),'ghost').disabled=!ready||busy}
  const pre=checks(r)
  if(pre.startsWith('未找到'))put(card,'small',pre,'caution')
  else if(bench.labels&&pre)put(card,'small',pre,'hint')
@@ -948,6 +1013,7 @@ async function run(op,r){
  else if(op==='profile'||op==='favorite'||op==='unprofile'||op==='budget'){cat='全部';msg='偏好已保存。'}
  else if(op==='migrate')msg='已从 Antigravity 导入 '+(result.imported?.length||0)+' 项服务。请完全退出并重启 Codex 生效。'
  else if(op==='restore')msg='已从历史快照恢复。请完全退出并重启 Codex 使配置生效。'
+ else if(op==='on'&&data.harness==='antigravity')msg='已写入 mcp_config.json。若 Antigravity 原生列表仍显示 tools disabled，请在原生列表右侧 ⋮ 确认开启一次。'
  else if(op==='clean')msg='已清理闲置运行目录。'
  else if(op!=='list')msg='已保存。请完全退出并重新启动 Codex 使配置生效。'}
  }catch(e){

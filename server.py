@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from center import SCENES,CODE,TITLE,URI,VERSION,snapshot,action
 resource={"uri":URI,"name":TITLE,"mimeType":"text/html;profile=mcp-app"}
 tools=[]
-for op in ["open","list","harness","test","on","off","add","undo","favorite","profile","unprofile","apply","switch","lookup","import","latest","update","remove","deploy","status","channel","sync","upgrade","clean","budget","restore","doctor","manifest","migrate","report"]:
+for op in ["open","list","harness","test","on","off","add","undo","favorite","profile","unprofile","apply","switch","lookup","import","latest","update","remove","deploy","status","channel","sync","upgrade","clean","budget","restore","doctor","manifest","migrate","env","report"]:
     ui={"visibility":["app"],"resourceUri":URI}
     meta={"ui":ui}
     if op=="open":
@@ -26,6 +26,7 @@ for op in ["open","list","harness","test","on","off","add","undo","favorite","pr
     tools.append({"name":"center_"+op,"title":TITLE+" v"+VERSION if op=="open" else TITLE+" · "+op,
         "description":{"add":"注册精选 npm 服务，启动时会下载并执行软件","test":"启动已配置服务检查 MCP 握手",
         "harness":"切换当前管理的宿主环境（codex 或 antigravity）",
+        "env":"写入单个服务的环境变量（不记录密钥值至日志或报告）",
         "on":"启用服务","off":"停用服务","undo":"还原最近一次配置","profile":"保存或覆盖当前组合","unprofile":"删除已保存组合","apply":"切换全局组合",
         "switch":"批量切换已安装服务的用户级启停状态","favorite":"切换收藏","lookup":"查询 GitHub 和 npm","import":"导入目录","remove":"移除服务配置",
         "deploy":"下载、构建并注册固定来源的第三方服务或注册远程 URL","channel":"订阅或取消公共目录","sync":"同步公共目录元数据",

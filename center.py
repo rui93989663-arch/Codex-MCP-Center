@@ -16,7 +16,7 @@ TITLE = "MCP 管理中心"
 # A new resource identity prevents old sidebar documents surviving an upgrade.
 SCENES=json.loads((CODE/"scenes.json").read_text("utf8"))
 BUILD = hashlib.sha256(b"".join((CODE/f).read_bytes() for f in
-    ("handshake.py","doctor.py","clients.py","scenes.json","index.html","catalog.json","market.json","library.py","center.py","server.py","recipes.json","deploy.py","community.py"))).hexdigest()[:12]
+    ("handshake.py","doctor.py","clients.py","scenes.json","index.html","catalog.json","market.json","library.py","center.py","server.py","ag_server.py","recipes.json","deploy.py","community.py"))).hexdigest()[:12]
 URI = f"ui://sidebar-probe/center-{VERSION}-{BUILD}.html"
 DATA = {
  "easyeda-pro": ("嘉立创 EDA", "电子设计", "原理图、元件和 PCB 设计辅助"),
@@ -231,7 +231,7 @@ def valid_event(e):
     if e["op"]=="check":
         return (set(e)==common|{"perService","total"} and counts(e["total"],COUNTS)
                 and all(ident(k) and counts(v,("tools","tokens","ms")) for k,v in e["perService"].items()))
-    if e["op"] not in ("baseline","external","on","off","add","remove","update","deploy","switch","apply","undo","restore","migrate"):
+    if e["op"] not in ("baseline","external","on","off","add","remove","update","deploy","switch","apply","undo","restore","migrate","env"):
         return False
     if set(e)!=common|{"keys","changes","shape"} or not isinstance(e["changes"],list):return False
     if not isinstance(e["keys"],list) or not all(map(ident,e["keys"])):return False
@@ -286,7 +286,7 @@ def journal(raw,op=None,out=None,key="",sample=None):
             current=shape(out)
             changes=differences(shape(raw),current)
             keys=sorted({d["id"] for d in changes})
-            if op=="update":keys=[audit_id(key)]
+            if op in ("update","env"):keys=[audit_id(key)]
             append(op,out,shape=current,changes=changes,keys=keys)
         if sample:
             checks,budget=sample
@@ -406,7 +406,14 @@ def _change_ag(raw,k,op,target=None):
     servers=doc.setdefault("mcpServers",{})
     if not isinstance(servers,dict):raise ValueError
     pkg=PACK.get(k) or lib.prefs(BASE)["imports"].get(k,{}).get("pkg")
-    if op=="migrate":
+    if op=="env":
+        if not isinstance(target,tuple) or len(target)!=2:raise ValueError
+        var_name,var_val=target
+        if k in EXCLUDED_IDS or k=="node_repl" or k not in servers:raise ValueError
+        if not isinstance(var_name,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}",var_name) or not isinstance(var_val,str):
+            raise ValueError
+        servers[k].setdefault("env",{})[var_name]=var_val
+    elif op=="migrate":
         if k in servers or not isinstance(target,dict) or not re.fullmatch(r"[\w-]+",k):raise ValueError
         servers[k]=dict(target)
     elif op=="deploy":
@@ -447,7 +454,30 @@ def change(raw,k,op,target=None):
     text=raw.decode("utf-8-sig")
     nl="\r\n" if "\r\n" in text else "\n"
     pkg=PACK.get(k) or lib.prefs(BASE)["imports"].get(k,{}).get("pkg")
-    if op=="migrate":
+    if op=="env":
+        if not isinstance(target,tuple) or len(target)!=2:raise ValueError
+        var_name,var_val=target
+        if k in EXCLUDED_IDS or k=="node_repl" or k not in servers:raise ValueError
+        if not isinstance(var_name,str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}",var_name) or not isinstance(var_val,str):
+            raise ValueError
+        servers[k].setdefault("env",{})[var_name]=var_val
+        env_hdr=re.search(r'(?m)^\[mcp_servers\.'+re.escape(k)+r'\.env\][ \t]*(?:#[^\r\n]*)?\r?\n',text)
+        line=var_name+' = '+json.dumps(var_val,ensure_ascii=False)
+        if env_hdr:
+            tail=text[env_hdr.end():]
+            stop=re.search(r'(?m)^[ \t]*\[',tail)
+            n=stop.start() if stop else len(tail)
+            section,count=re.subn(r'(?m)^[ \t]*'+re.escape(var_name)+r'[ \t]*=[^\r\n]*',lambda _:line,tail[:n])
+            text=text[:env_hdr.end()]+(section if count else line+nl+section)+tail[n:]
+        else:
+            m=re.search(r'(?m)^\[mcp_servers\.'+re.escape(k)+r'\][^\n]*\n',text)
+            if not m:raise ValueError
+            tail=text[m.end():]
+            stop=re.search(r'(?m)^[ \t]*\[',tail)
+            ins=m.end()+(stop.start() if stop else len(tail))
+            prefix=nl if ins>0 and not text[:ins].endswith(("\n","\r")) else ""
+            text=text[:ins]+prefix+f'[mcp_servers.{k}.env]'+nl+line+nl+text[ins:]
+    elif op=="migrate":
         if k in servers or not isinstance(target,dict) or not re.fullmatch(r"[\w-]+",k):raise ValueError
         servers[k]=target
         text+=_format_server_block(k,target,nl)
@@ -651,6 +681,15 @@ def action(a):
     p=lib.prefs(BASE)
     entries={**CATALOG,**p["imports"]}
     servers=read(raw)["mcp_servers"]
+    if op=="env":
+        req=json.loads(k)
+        if not isinstance(req,dict):raise ValueError
+        sid,var_name,var_val=req.get("id"),req.get("var"),req.get("value")
+        if not isinstance(sid,str) or not isinstance(var_name,str) or not isinstance(var_val,str):
+            raise ValueError
+        out=change(raw,sid,"env",(var_name,var_val))
+        save(raw,out,"env",sid)
+        return snapshot()
     if op=="migrate":
         if k=="scan":
             if HARNESS=="antigravity" and not (a.get("target") or "").strip():
@@ -660,6 +699,7 @@ def action(a):
             return {"template":clients.export_antigravity_template(servers)}
         req=json.loads(k)
         ids=req.get("ids") if isinstance(req,dict) else None
+        enable_all=bool(req.get("enable_all")) if isinstance(req,dict) else False
         if not isinstance(ids,list) or not ids or not all(isinstance(i,str) for i in ids):
             raise ValueError
         if HARNESS=="antigravity" and not (req.get("raw") or "").strip():
@@ -671,7 +711,12 @@ def action(a):
         for ident in ids:
             if ident in servers or ident not in available:
                 continue
-            out=change(out,ident,"migrate",available[ident])
+            cfg_copy=dict(available[ident])
+            if enable_all:
+                cfg_copy.pop("disabled",None)
+                if cfg_copy.get("enabled") is False:
+                    cfg_copy["enabled"]=True
+            out=change(out,ident,"migrate",cfg_copy)
             imported.append(ident)
         if out!=raw:
             save(raw,out,"migrate",",".join(imported))

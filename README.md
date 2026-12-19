@@ -6,7 +6,7 @@
 
 在 Codex 侧栏搜索、收藏和管理 MCP 服务。内置目录共 122 项（catalog.json 29 项，market.json 93 项），其中 116 项进入精选市场，覆盖嵌入式、嘉立创 EDA、SolidWorks、开发工具等方向。全目录有 48 项支持快捷接入，包含 12 项 npm（内置 4 项，目录补充 8 项）和 recipes.json 的 36 条配方（21 项 Python、6 项 GitHub 源码、9 项远程 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。数量指接入配方，不是全部实机验证通过的数量。
 
-**v2.0.1 · 跨平台（Windows 优先）**　界面为简体中文。v2.0.1 为双宿主与导入修复版本：新增 `ag_server.py` 支持 Antigravity 原生 MCP App 部署与 `Antigravity` / `Codex` 顶部一键切换（直接管理各自配置与插件 MCP，支持双向同步），并修复插件自身误导入与 `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` 占位符防呆保护。其余功能与 2.0.0 相同。项目组合切换用户级启停状态，不是项目隔离。订阅社区目录时填入发布仓库的 `owner/repo`，默认不订阅。
+**v2.1.0 · 跨平台（Windows 优先）**　界面为简体中文。v2.1.0 新增 `install.py --target antigravity|all` 一键部署 Antigravity 原生插件（详见 [Antigravity 安装指南](docs/ANTIGRAVITY.md)）、零明文「配置环境变量」引导抽屉（`center_env`，不记录密钥至日志或报告）、切换预览「智能最小启用方案」，以及同步「导入时自动启用」开关。其余功能与 2.0.1 相同。项目组合切换用户级启停状态，不是项目隔离。订阅社区目录时填入发布仓库的 `owner/repo`，默认不订阅。
 
 **工程工作台** · 在「我的收藏」旁进入，按 STM32 调试、嘉立创 EDA、SolidWorks、机器人联调、编程与测试筛选工具。可查看安装前置工具、互斥冲突提醒和中断任务；支持清理已卸载服务的闲置运行目录。切换场景只筛选，不修改启停配置。
 
@@ -23,13 +23,13 @@ Python 和 GitHub 源码部署时，进度条每秒刷新步骤和用时。百�
 
 [下载 Windows 版与校验文件](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/latest) · [详细安装、旧版迁移与回退教程](docs/INSTALL.md)
 
-v1.5.x–v2.0.x 用户可在稳定版发布后直接更新。手动安装请校验 `Codex-MCP-Center-v2.0.1-Windows.zip` 并解压到 `center-201`。
+v1.5.x–v2.0.x 用户可在稳定版发布后直接更新。手动安装请校验 `Codex-MCP-Center-v2.1.0-Windows.zip` 并解压到 `center-210`。
 
 **已有 v1.4.0？** 请按教程运行一次 `python -I install.py --upgrade`。新版可在「版本更新」开启自动更新，默认关闭。以下为首次安装步骤。
 
 1. 安装并至少启动一次 Codex Desktop，确认能使用 Codex CLI，准备 Python 3.13（最低 3.11，单个服务要求可能更高）。按教程核对同一版本的 ZIP 文件名与 SHA256 后解压至普通目录，不要直接在压缩包内运行。
 2. 在解压目录打开 PowerShell，审查脚本后运行 `python -I install.py --check`，再运行 `python -I install.py`。无需管理员权限。遇到重复注册会停止，不要覆盖已有目录。
-3. 完全退出并重开 Codex，点击「更多 → MCP 管理中心 v2.0.1」。侧栏入口由客户端提供，不保证所有客户端/账户都支持。全新安装注册为 `mcp-center`。迁移保留原注册名和目录，旧名 `sidebar-probe` 继续有效。
+3. 完全退出并重开 Codex，点击「更多 → MCP 管理中心 v2.1.0」。侧栏入口由客户端提供，不保证所有客户端/账户都支持。全新安装注册为 `mcp-center`。迁移保留原注册名和目录，旧名 `sidebar-probe` 继续有效。
 4. 按需安装 Git、Node.js LTS（含 npm/npx）。
 
 检测会启动服务，优先使用已安装的 Python `mcp` SDK。仅在导入失败时使用标准库内置 stdio 握手（`initialize`、初始化通知、`tools/list`），不调用工具。远程 HTTPS 服务请在 Codex 中验证，不支持本地 stdio 握手。

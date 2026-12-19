@@ -45,12 +45,13 @@ OPS = [
     "open", "list", "harness", "test", "on", "off", "add", "undo", "favorite", "profile",
     "unprofile", "apply", "switch", "lookup", "import", "latest", "update",
     "remove", "deploy", "status", "channel", "sync", "upgrade", "clean",
-    "budget", "restore", "doctor", "manifest", "migrate", "report",
+    "budget", "restore", "doctor", "manifest", "migrate", "env", "report",
 ]
 
 DESCRIPTIONS = {
     "open": "打开 MCP 管理中心（支持 Antigravity / Codex 双宿主管理与同步）",
     "harness": "切换当前管理的宿主环境（antigravity 或 codex）",
+    "env": "写入单个服务的环境变量（不记录密钥值至日志或报告）",
     "add": "注册精选 npm 服务，启动时会下载并执行软件",
     "test": "启动已配置服务检查 MCP 握手",
     "on": "启用服务",
