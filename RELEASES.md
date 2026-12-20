@@ -1,3 +1,18 @@
+# v2.4.0 · Dual-Core MCP & Skills Workbench
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.4.0) 获取 `Codex-MCP-Center-v2.4.0-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。DSH 用户请安装同一 Release 附带的 `dsh-mcp-ecosystem-hub-2.4.0.tgz`。
+
+- **主画布双核 UI 转型（MCP 服务 · Skills 技能 · 多 Agent 生态）**：从单一 MCP 管理器升级为 **MCP & Skills 集成管理中枢**，移除嵌套模态生态弹窗，升级为三大平行一级工作区；启动默认进入 MCP 零额外扫描，首次切入 Skills 或生态工作区时按需只读扫描并共享缓存；信号轨支持一键直达 Skills、上下文总账与漂移筛选；指令台（`Ctrl+K`）支持搜索缓存的 Skills 并打开详情抽屉。
+- **Skills 多维分类工作台与批量安全补齐**：后端新增纯标准库 10 大功能域确定性自动分类（支持 frontmatter `category`/`tags` 与中英文关键词），本地 `skill_meta.json`（跨进程文件锁、≤256 KiB / 1000 项）持久化自定义分类、标签、收藏与备注而不改动任何 `SKILL.md`；前端支持宿主来源、用户/插件性质、功能分类、同步状态（漂移/单来源/一致/收藏/重载）与标签多维组合筛选、5 种排序、4 种分组折叠视图、只读详情抽屉，以及上限 50 项 / 8 MiB 的筛选结果批量安全补齐（仅原子复制缺失 `SKILL.md`，绝不覆盖，兼容无硬链接卷）。
+- **界面去冗余与视觉减负**：统一单行遥测 KPI 条、克制分段工作区切换栏、无框轻量化筛选标签、单行技能同步栏与弱化缺失来源胶囊，扁平化生态区取消盒中盒嵌套边框，深浅双主题全组合保持 WCAG AA 对比度与 `320–1280px` 零横向溢出。
+- **零热更新破坏**：`updater.FILES` 保持 14 项不变，`server.py` / `ag_server.py` 零改动，Codex / Antigravity 老版本可直接平滑升级；同步发布 `dsh-mcp-ecosystem-hub@2.4.0`。
+
+Upgrades Codex MCP Center into a **Dual-Core MCP & Skills Workbench** with three peer main-canvas workspaces (**MCP 服务 / Skills 技能 / 多 Agent 生态**), removing the nested ecosystem modal while keeping zero extra scans at startup. Adds a deterministic 10-domain Skills auto-classifier (`clients.py`), cross-process locked local `skill_meta.json` (custom categories, tags, favorites, notes without touching `SKILL.md`), multi-facet filtering/sorting/grouped views, read-only detail drawer, and safe batch `SKILL.md` sync (up to 50 items / 8 MiB, no-overwrite, non-hardlink volume fallback). Polishes visual hierarchy with unified single-row KPI strips, calm segmented tabs, flattened ecosystem cards, and compact single-row skill sync bars while keeping `updater.FILES` unchanged at 14 files and shipping `dsh-mcp-ecosystem-hub@2.4.0`.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.4.0/docs/INSTALL.md) · [多 Agent 生态中枢指南 / Multi-Agent Guide](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.4.0/docs/MULTI_AGENT.md) · [DSH 插件说明 / DSH Plugin](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.4.0/packages/dsh-plugin/README.md)
+
 # v2.3.2 · DSH Route Admission Hardening
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

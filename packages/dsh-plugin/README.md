@@ -4,8 +4,8 @@ DeepSeek Harness (`dsh`) plugin adapter for [Codex MCP Center](https://github.co
 
 ## What It Provides
 
-- **Settings Page (`MCP 生态中枢` / `MCP Ecosystem Hub`)**: Registers a dedicated section in DSH Web Settings (`settings.section`, id `mcp-ecosystem-hub`) backed by a loopback-only HTTP bridge (`/mcp-ecosystem-hub/*`).
-- **Multi-Agent Ecosystem Hub**: Read-only radar across **Codex, Antigravity, Claude Code, DeepSeek Harness (`dsh`) and shared `~/.agents`** covering MCP servers, `SKILL.md` coverage & drift detection, single-file atomic `SKILL.md` sync, rules/hooks inspection (never opens `~/.claude/settings.json`), 3D context ledger, and secret-free MCP import/export.
+- **Settings Page (`MCP & Skills 中枢` / `MCP & Skills Hub`)**: Registers a dedicated section in DSH Web Settings (`settings.section`, id `mcp-ecosystem-hub`) backed by a loopback-only HTTP bridge (`/mcp-ecosystem-hub/*`).
+- **Dual-Core MCP & Skills Workbench**: Three peer main-canvas workspaces (`MCP 服务` / `Skills 技能` / `多 Agent 生态`) spanning **Codex, Antigravity, Claude Code, DeepSeek Harness (`dsh`) and shared `~/.agents`** with 10-domain auto-classification, custom categories/tags/favorites/notes, multi-facet filtering & grouping, single-file & batch safe `SKILL.md` sync, rules/hooks inspection (never opens `~/.claude/settings.json`), 3D context ledger, and secret-free MCP import/export.
 - **Full MCP Workbench**: 122 curated/catalog MCP entries, Command Palette (`Ctrl+K`), Signal Rail budget gauge, Config Time-Machine snapshots, zero-plaintext environment variable drawer, and read-only hardware diagnostics.
 - **Zero npm dependencies & zero native builds**: Uses only Node.js built-ins plus the bundled Python standard-library backend (automatically prefers DSH's bundled Python runtime).
 
@@ -14,7 +14,7 @@ DeepSeek Harness (`dsh`) plugin adapter for [Codex MCP Center](https://github.co
 Install from a GitHub Release tarball (recommended):
 
 ```bash
-dsh plugin --profile web add https://github.com/rui93989663-arch/Codex-MCP-Center/releases/download/v2.3.2/dsh-mcp-ecosystem-hub-2.3.2.tgz
+dsh plugin --profile web add https://github.com/rui93989663-arch/Codex-MCP-Center/releases/download/v2.4.0/dsh-mcp-ecosystem-hub-2.4.0.tgz
 ```
 
 Or install from source:

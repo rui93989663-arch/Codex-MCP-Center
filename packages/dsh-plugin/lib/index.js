@@ -27,9 +27,9 @@ const ALLOWED_RPC_METHODS = new Set(['ui/initialize', 'tools/call', 'tools/list'
 function readPackageVersion() {
   try {
     const pkg = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8'));
-    return typeof pkg.version === 'string' ? pkg.version : '2.3.2';
+    return typeof pkg.version === 'string' ? pkg.version : '2.4.0';
   } catch {
-    return '2.3.2';
+    return '2.4.0';
   }
 }
 
