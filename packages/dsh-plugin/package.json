@@ -1,6 +1,6 @@
 {
   "name": "dsh-mcp-ecosystem-hub",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "description": "Multi-agent MCP, Skills, rules, hooks and context ledger workbench for DeepSeek Harness, Codex, Antigravity and Claude Code.",
   "license": "MIT",
   "icon": "./icon.svg",
@@ -50,10 +50,10 @@
   ],
   "engines": {
     "node": ">=20.18.0",
-    "dsh": ">=0.2.0-0 <0.4.0-0"
+    "dsh": ">=0.2.3-0 <0.4.0-0"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh": ">=0.2.0-0 <0.4.0-0"
+    "@deepseek-ai/dsh": ">=0.2.3-0 <0.4.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh": {

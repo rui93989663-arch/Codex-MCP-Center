@@ -1,3 +1,16 @@
+# v2.3.2 · DSH Route Admission Hardening
+
+内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。
+
+发布后从[同一版本的 Assets](https://github.com/rui93989663-arch/Codex-MCP-Center/releases/tag/v2.3.2) 获取 `Codex-MCP-Center-v2.3.2-Windows.zip` 和 `SHA256SUMS.txt`，核对文件名及 SHA256 后再解压。同源校验不能替代签名。DSH 用户请安装同一 Release 附带的 `dsh-mcp-ecosystem-hub-2.3.2.tgz`。
+
+- **DSH 宿主 HTTP 路由准入与纵深防御**：`packages/dsh-plugin`（`dsh-mcp-ecosystem-hub@2.3.2`）在 `webServer.register` 显式声明 `auth: 'required'`，并将 `engines.dsh` 与 `peerDependencies["@deepseek-ai/dsh"]` 收紧为 `>=0.2.3-0 <0.4.0-0`；同时接入宿主 `connection.admit` / `connection.requestRejection`（异常按 `403` fail-closed），并叠加回环地址、`Host`（防 DNS 重绑定）、`Origin` 同源与 `Sec-Fetch-Site: cross-site` 拦截测试。
+- **零热更新影响**：`updater.FILES` 保持 14 项不变，Codex / Antigravity 老版本可直接平滑升级。
+
+Hardens the `packages/dsh-plugin` (`dsh-mcp-ecosystem-hub@2.3.2`) HTTP bridge with explicit DSH host route admission (`auth: 'required'` on `webServer.register`, tightened `engines.dsh: ">=0.2.3-0 <0.4.0-0"`), host `connection.admit` / `connection.requestRejection` gating (fail-closed `403` on error), and a loopback + `Host` (DNS-rebinding) + `Origin` + `Sec-Fetch-Site` fence verified by automated unit tests. Keeps `updater.FILES` unchanged at 14 files.
+
+[安装与回退 / Installation and rollback](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.2/docs/INSTALL.md) · [多 Agent 生态中枢指南 / Multi-Agent Guide](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.2/docs/MULTI_AGENT.md) · [DSH 插件说明 / DSH Plugin](https://github.com/rui93989663-arch/Codex-MCP-Center/blob/v2.3.2/packages/dsh-plugin/README.md)
+
 # v2.3.1 · DeepSeek Harness Plugin Package
 
 内置目录 122 项，其中精选市场 116 项。全目录有 48 项支持快捷接入（12 项 npm、21 项 Python、6 项 GitHub 源码、9 项 HTTPS）。精选市场有 47 项快捷接入，其中 20 项 Python。PlatformIO 的 Python 配方仅计入全目录。

@@ -27,9 +27,9 @@ const ALLOWED_RPC_METHODS = new Set(['ui/initialize', 'tools/call', 'tools/list'
 function readPackageVersion() {
   try {
     const pkg = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8'));
-    return typeof pkg.version === 'string' ? pkg.version : '2.3.1';
+    return typeof pkg.version === 'string' ? pkg.version : '2.3.2';
   } catch {
-    return '2.3.1';
+    return '2.3.2';
   }
 }
 
@@ -78,6 +78,71 @@ function isLoopback(req) {
     addr === '::ffff:127.0.0.1' ||
     addr.startsWith('127.')
   );
+}
+
+const LOOPBACK_HOST_RE = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d{1,5})?$/i;
+
+function isLoopbackHostHeader(host) {
+  return typeof host === 'string' && LOOPBACK_HOST_RE.test(host.trim());
+}
+
+/**
+ * Enforce DSH host route admission (`connection.admit` / `connection.requestRejection`)
+ * plus a fail-closed loopback, DNS-rebinding (`Host`), `Origin`, and `Sec-Fetch-Site` fence.
+ * Returns `null` if admitted, or `{ status, error }` if rejected.
+ */
+export async function checkRouteAdmission(req, getConnection = null) {
+  try {
+    if (!isLoopback(req)) {
+      return { status: 403, error: 'Loopback access only' };
+    }
+    const headers = req.headers || {};
+    const host = headers.host;
+    if (host !== undefined && !isLoopbackHostHeader(host)) {
+      return { status: 403, error: 'Host not allowed' };
+    }
+    const secFetchSite = typeof headers['sec-fetch-site'] === 'string'
+      ? headers['sec-fetch-site'].trim().toLowerCase()
+      : '';
+    if (secFetchSite === 'cross-site') {
+      return { status: 403, error: 'Cross-site request rejected' };
+    }
+    const origin = typeof headers.origin === 'string' ? headers.origin.trim() : '';
+    if (origin) {
+      let parsed;
+      try {
+        parsed = new URL(origin);
+      } catch {
+        return { status: 403, error: 'Invalid origin' };
+      }
+      if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !isLoopbackHostHeader(parsed.host)) {
+        return { status: 403, error: 'Origin not allowed' };
+      }
+      if (host && parsed.host.toLowerCase() !== host.trim().toLowerCase()) {
+        return { status: 403, error: 'Origin mismatch' };
+      }
+    }
+
+    const connection = typeof getConnection === 'function' ? getConnection() : null;
+    if (connection && typeof connection === 'object') {
+      if (typeof connection.admit === 'function') {
+        const admission = await connection.admit(req);
+        if (!admission || typeof admission !== 'object' || 'rejection' in admission) {
+          const code = Number(admission?.rejection);
+          return { status: code === 401 || code === 403 || code === 503 ? code : 403, error: 'Host route admission rejected' };
+        }
+      } else if (typeof connection.requestRejection === 'function') {
+        const rejection = await connection.requestRejection(req);
+        if (rejection !== undefined && rejection !== null && rejection !== false) {
+          const code = Number(rejection);
+          return { status: code === 401 || code === 403 || code === 503 ? code : 403, error: 'Host route admission rejected' };
+        }
+      }
+    }
+    return null;
+  } catch {
+    return { status: 403, error: 'Route admission check failed' };
+  }
 }
 
 function sendJson(res, status, value) {
@@ -225,10 +290,12 @@ export class PythonMcpBridge {
 }
 
 /** Build the loopback HTTP handler (also exported for unit testing). */
-export function createHandler(bridge, version = readPackageVersion()) {
+export function createHandler(bridge, version = readPackageVersion(), options = {}) {
+  const getConnection = typeof options.getConnection === 'function' ? options.getConnection : null;
   return async (req, res) => {
-    if (!isLoopback(req)) {
-      sendJson(res, 403, { error: 'Loopback access only' });
+    const rejected = await checkRouteAdmission(req, getConnection);
+    if (rejected) {
+      sendJson(res, rejected.status, { error: rejected.error });
       return;
     }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -313,13 +380,15 @@ export function createHandler(bridge, version = readPackageVersion()) {
 export function apply(ctx) {
   const version = readPackageVersion();
   const bridge = new PythonMcpBridge();
-  const handler = createHandler(bridge, version);
+  const getConnection = () => (typeof ctx.get === 'function' ? ctx.get('connection') : ctx.connection);
+  const handler = createHandler(bridge, version, { getConnection });
 
   ctx.effect(
     () => {
       const disposeRoute = ctx.webServer.register({
         kind: 'prefix',
         path: API_PREFIX,
+        auth: 'required',
         handler,
       });
       return () => {

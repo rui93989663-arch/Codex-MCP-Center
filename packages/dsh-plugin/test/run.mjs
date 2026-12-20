@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-import plugin, { PythonMcpBridge, createHandler, resolveCoreDir } from '../lib/index.js';
+import plugin, { PythonMcpBridge, checkRouteAdmission, createHandler, resolveCoreDir } from '../lib/index.js';
 import { verifyCoreInSync } from '../scripts/sync-core.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -15,6 +15,8 @@ const pkgRoot = resolve(__dirname, '..');
 // 1. Validate DSH bundle manifest & files
 const pkg = JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8'));
 assert.equal(pkg.name, 'dsh-mcp-ecosystem-hub');
+assert.equal(pkg.engines?.dsh, '>=0.2.3-0 <0.4.0-0');
+assert.equal(pkg.peerDependencies?.['@deepseek-ai/dsh'], '>=0.2.3-0 <0.4.0-0');
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml');
 assert.equal(pkg.dsh?.client?.platform, 'web');
 assert.equal(pkg.exports?.['./client'], './lib/client.js');
@@ -33,10 +35,52 @@ assert(patchText.includes('name: dsh-mcp-ecosystem-hub'));
 const diffs = verifyCoreInSync();
 assert.deepEqual(diffs, [], `Core files out of sync: ${diffs.join('; ')}`);
 
-// 3. Verify Cordis host plugin export shape
+// 3. Verify Cordis host plugin export shape & explicit auth:'required' route registration
 assert.equal(plugin.name, 'dsh-mcp-ecosystem-hub');
 assert.deepEqual(plugin.inject, ['webServer']);
 assert.equal(typeof plugin.apply, 'function');
+{
+  const regCalls = [];
+  let disposed = false;
+  const mockHostCtx = {
+    get: () => null,
+    webServer: {
+      register(spec) {
+        regCalls.push(spec);
+        return () => { disposed = true; };
+      },
+    },
+    effect(fn) {
+      const cleanup = fn();
+      if (typeof cleanup === 'function') cleanup();
+    },
+  };
+  plugin.apply(mockHostCtx);
+  assert.equal(regCalls.length, 1);
+  assert.equal(regCalls[0].kind, 'prefix');
+  assert.equal(regCalls[0].path, '/mcp-ecosystem-hub');
+  assert.equal(regCalls[0].auth, 'required');
+  assert.equal(disposed, true);
+}
+
+// 3b. Verify DSH host route admission (connection.admit / requestRejection / fail-closed / Host & Origin & Sec-Fetch-Site)
+{
+  const okReq = {
+    socket: { remoteAddress: '127.0.0.1' },
+    headers: { host: '127.0.0.1:8080', origin: 'http://127.0.0.1:8080', 'sec-fetch-site': 'same-origin' },
+  };
+  assert.equal(await checkRouteAdmission(okReq, () => ({ admit: () => ({ peer: { id: 'owner' } }) })), null);
+  assert.equal((await checkRouteAdmission(okReq, () => ({ admit: () => ({ rejection: 401 }) }))).status, 401);
+  assert.equal((await checkRouteAdmission(okReq, () => ({ admit: () => ({ rejection: 403 }) }))).status, 403);
+  assert.equal((await checkRouteAdmission(okReq, () => ({ admit: () => { throw new Error('boom'); } }))).status, 403);
+  assert.equal(await checkRouteAdmission(okReq, () => ({ requestRejection: () => undefined })), null);
+  assert.equal((await checkRouteAdmission(okReq, () => ({ requestRejection: () => 401 }))).status, 401);
+  assert.equal((await checkRouteAdmission(okReq, () => ({ requestRejection: () => { throw new Error('boom'); } }))).status, 403);
+  assert.equal((await checkRouteAdmission({ socket: { remoteAddress: '10.0.0.5' }, headers: { host: '127.0.0.1:8080' } })).status, 403);
+  assert.equal((await checkRouteAdmission({ socket: { remoteAddress: '127.0.0.1' }, headers: { host: 'evil.example' } })).status, 403);
+  assert.equal((await checkRouteAdmission({ socket: { remoteAddress: '127.0.0.1' }, headers: { host: '127.0.0.1:8080', origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await checkRouteAdmission({ socket: { remoteAddress: '127.0.0.1' }, headers: { host: '127.0.0.1:8080', 'sec-fetch-site': 'cross-site' } })).status, 403);
+}
 
 // 4. End-to-end loopback HTTP bridge test against real bundled Python server.py in isolated temp HOME
 const tempHome = mkdtempSync(join(tmpdir(), 'dsh-meh-test-'));

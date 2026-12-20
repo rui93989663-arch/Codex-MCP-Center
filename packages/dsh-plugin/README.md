@@ -14,7 +14,7 @@ DeepSeek Harness (`dsh`) plugin adapter for [Codex MCP Center](https://github.co
 Install from a GitHub Release tarball (recommended):
 
 ```bash
-dsh plugin --profile web add https://github.com/rui93989663-arch/Codex-MCP-Center/releases/download/v2.3.1/dsh-mcp-ecosystem-hub-2.3.1.tgz
+dsh plugin --profile web add https://github.com/rui93989663-arch/Codex-MCP-Center/releases/download/v2.3.2/dsh-mcp-ecosystem-hub-2.3.2.tgz
 ```
 
 Or install from source:
@@ -27,7 +27,7 @@ Then restart or open DSH Web Settings → **MCP 生态中枢** (**MCP Ecosystem 
 
 ## Security & Privacy
 
-- HTTP API binds strictly to loopback (`127.0.0.1` / `::1`) and sets `X-Frame-Options: SAMEORIGIN`.
+- All `/mcp-ecosystem-hub/*` HTTP routes explicitly declare `auth: 'required'` on `webServer.register` (requiring DSH `>=0.2.3-0 <0.4.0-0`), delegate to host `connection.admit` / `connection.requestRejection` (failing closed with `403` on error), and enforce a loopback + `Host` (DNS-rebinding) + `Origin` + `Sec-Fetch-Site` fence plus `X-Frame-Options: SAMEORIGIN`.
 - Never reads `~/.claude/settings.json`, `.env*`, `.credentials*`, `*token*`, `*.dpapi`, or session/chat histories.
 - Never copies environment variable values during cross-agent MCP import or template export (`<SET_VALUE>`).
 
