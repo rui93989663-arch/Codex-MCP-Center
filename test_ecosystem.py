@@ -54,6 +54,128 @@ class EcosystemHub(unittest.TestCase):
     def _rev(self):
         return c.digest(c.read_cfg_bytes())
 
+    def test_classify_domains_precedence_and_frontmatter(self):
+        for key, label in clients.SKILL_CATEGORIES.items():
+            self.assertEqual(clients.classify_skill("pcb", "", "", fm_category=label)["category"], key)
+        classify = clients.classify_skill
+        self.assertEqual(classify("pcb-react", "", "")["category"], "hardware")
+        self.assertEqual(classify("builder", "", "")["category"], "other")
+        self.assertEqual(classify("foo", "", "浏览器自动化", ["stm32"])["category"], "browser")
+        self.assertEqual(classify("foo", "", "", ["figma"])["category"], "frontend")
+        self.assertEqual(classify("pcb", "", "硬件", ["pcb"], fm_tags=["文献"])["category"], "research")
+        text = "---\nname: Example\ndescription: good\ncategory: data\ntags:\n - pcb\n - a/b\n---\nBODY_SECRET"
+        self.assertEqual(clients._parse_skill_frontmatter(text, "x"), ("Example", "good"))
+        self.assertEqual(clients._skill_fields(text, "x")[2:], ("data", ["pcb"]))
+
+    def test_meta_limits_and_corruption(self):
+        update = lambda patch: clients.update_skill_meta(self.base, "demo", patch)
+        valid = dict(custom_category="板"*16, tags=["a"*20]*8, note="文"*200, favorite=True)
+        self.assertEqual(update(valid)["meta"], valid)
+        path = self.base / "skill_meta.json"
+        before = path.read_bytes()
+        for bad in [{"tags": ["a"+ch+"b"]} for ch in "/\\:<>\t\x7f\x88"] + [
+            {"unknown": 1}, {"category": "unknown"}, {"favorite": 1}, {"note": "a"*201},
+            {"tags": ["a"]*9}, {"tags": ["a"*21]}, {"custom_category": "a"*17},
+            {"category": "data", "custom_category": "b"}, {"tags": "x"}, {"category": "data"}]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                update(bad)
+        for name in ["../x", "COM1", ".bad", "bad:ads"]:
+            with self.assertRaises(ValueError):
+                clients.update_skill_meta(self.base, name, {})
+        with patch.object(os, "replace", side_effect=OSError), self.assertRaises(OSError):
+            update({"favorite": False})
+        self.assertEqual(path.read_bytes(), before)
+        self.assertTrue(update(dict(custom_category="", tags=[], favorite=False, note=""))["removed"])
+        self.assertEqual(clients.load_skill_meta(self.base), {})
+        many = {str(i): {"favorite": True} for i in range(1000)}
+        clients.save_skill_meta(self.base, many)
+        self.assertEqual(len(clients.load_skill_meta(self.base)), 1000)
+        with self.assertRaises(ValueError):
+            update({"favorite": True})
+        with self.assertRaises(ValueError):
+            clients.save_skill_meta(self.base, dict.fromkeys(many, valid))
+        with patch.object(Path, "is_symlink", return_value=True), self.assertRaises(ValueError):
+            update({})
+        for raw in [b"{", b"x"*262145, b'{"schema":"wrong","skills":{}}',
+                    b'{"schema":"mcp-center-skill-meta/v1","skills":{},"extra":0}']:
+            path.write_bytes(raw)
+            warnings = []
+            self.assertEqual(clients.load_skill_meta(self.base, warnings), {})
+            self.assertTrue(warnings)
+            with self.assertRaises(ValueError):
+                update({})
+            self.assertEqual(path.read_bytes(), raw)
+        self.assertIn("skill_meta.json", str(c.action({"op":"doctor","key":"ecosystem"})["warnings"]))
+
+    def test_skill_routes_summary_privacy_and_revision(self):
+        source = self.codex_dir / "plugins/tool/skills/demo/SKILL.md"
+        source.parent.mkdir(parents=True)
+        raw = b"---\ncategory: data\ntags: [pcb, report]\ndescription: example\n---\nBODY_SECRET" + b" " * 16384
+        source.write_bytes(raw)
+        (self.home / ".agents").mkdir()
+        rev = self._rev()
+        meta = dict(action="skill-meta", name="demo", patch=dict(custom_category="常用", tags=["任务"], favorite=True))
+        batch = {"action":"skill-sync-batch","to":"agents","items":[{"name":"demo","from":"codex"}]}
+        for req in (meta, batch):
+            with self.assertRaises(ValueError):
+                c.action(dict(op="migrate", key=json.dumps(req), rev="stale"))
+            self.assertTrue(c.action(dict(op="migrate", key=json.dumps(req), rev=rev))["ok"])
+        self.assertEqual(self._rev(), rev)
+        self.assertEqual([f.name for f in self.base.iterdir()], ["skill_meta.json"])
+        self.assertEqual(source.read_bytes(), raw)
+        eco = c.action(dict(op="doctor", key="ecosystem"))
+        sk = eco["skills"][0]
+        self.assertNotIn("BODY_SECRET", json.dumps(eco))
+        self.assertNotIn("CODEX_SECRET_DO_NOT_EXPORT", json.dumps(eco))
+        self.assertEqual(sk["auto_category"], "data")
+        self.assertEqual(sk["plugin_names"], ["tool"])
+        self.assertEqual(sk["effective_tags"][:2], ["任务", "pcb"])
+        self.assertEqual(eco["summary"]["skill_category_counts"], {"custom:常用": 1})
+        for k in ("favorites", "heavy", "multi_source", "customized"):
+            self.assertEqual(eco["summary"]["skills_"+k], 1)
+        self.assertEqual(eco["summary"]["skills_single_source"], 0)
+
+    def test_batch_safe_limits_isolation_retry(self):
+        dest = self.home / ".agents"
+        items = [{"name": "s"+str(i), "from": "codex"} for i in range(51)]
+        run = lambda rows, **opts: clients.sync_skill_batch("agents", rows, **opts)
+        with self.assertRaises(ValueError):
+            run(items[:1])
+        dest.mkdir()
+        with patch.object(os.path, "isjunction", return_value=True, create=True), self.assertRaises(ValueError):
+            run(items[:1])
+        for rows, flag in [(items, False), (items[:1], True), (items[:1], 0),
+                           ([{"name":"../bad","from":"codex"}], False)]:
+            with self.assertRaises(ValueError):
+                run(rows, overwrite=flag)
+        with patch.object(clients, "_skill_bytes", return_value=b"x"*262144), self.assertRaises(ValueError):
+            run(items[:33])
+        self.assertFalse((dest / "skills").exists())
+        with patch.object(clients, "_skill_bytes", return_value=b"x"*262144), \
+                patch.object(clients, "_write_skill", return_value={"ok": True}):
+            self.assertEqual(len(run(items[:32])["synced"]), 32)
+        with patch.object(os.path, "isjunction", side_effect=lambda path: Path(path)==dest/"skills", create=True):
+            self.assertEqual(len(run(items[:1])["failed"]), 1)
+        for item in items[:2]:
+            d = self.codex_dir / "skills" / item["name"]
+            d.mkdir(parents=True)
+            (d / "SKILL.md").write_bytes(b"original")
+            (d / "script.py").write_bytes(b"never")
+        publish = os.link
+        def fail_one(src, dst):
+            if dst.parent.name == "s0":
+                raise OSError
+            publish(src, dst)
+        with patch.object(os, "link", side_effect=fail_one):
+            r = run(items[:3]+items[:1])
+        self.assertEqual([len(r[k]) for k in ("synced", "failed", "skipped")], [1, 2, 1])
+        target = dest / "skills/s1/SKILL.md"
+        self.assertEqual(list(target.parent.iterdir()), [target])
+        target.write_bytes(b"preserve")
+        self.assertEqual(len(run(items[:2])["synced"]), 1)
+        self.assertEqual(len(run(items[:2])["skipped"]), 2)
+        self.assertEqual(target.read_bytes(), b"preserve")
+
     def test_privacy_sentinels_and_claude_settings_never_opened(self):
         # Set up Claude Code with forbidden privacy files & sentinels
         claude_dir = self.home / ".claude"
@@ -435,6 +557,31 @@ class EcosystemHub(unittest.TestCase):
                 "key": json.dumps({"action": "import-external", "source": c.HARNESS, "ids": ["any_id"]}),
                 "rev": self._rev(),
             })
+
+        # 6. No-hardlink filesystem fallback (O_CREAT|O_EXCL) and concurrent FileExistsError -> status='exists'
+        import errno as _errno
+        src_skill = self.codex_dir / "skills" / "fallback-skill"
+        src_skill.mkdir(parents=True)
+        (src_skill / "SKILL.md").write_text("---\nname: Fallback Skill\n---\nbody\n", "utf8")
+        with patch.object(os, "link", side_effect=OSError(_errno.EPERM, "hard links unsupported")):
+            ok_fb = clients.sync_skill("fallback-skill", "codex", "antigravity", home=self.home, codex_home=self.codex_dir, ag_cfg=self.ag_cfg, ag_plugins=self.ag_plugins)
+            self.assertTrue(ok_fb["ok"])
+        with patch.object(os, "link", side_effect=FileExistsError("raced")):
+            src2 = self.codex_dir / "skills" / "raced-skill"
+            src2.mkdir(parents=True)
+            (src2 / "SKILL.md").write_text("---\nname: Raced Skill\n---\nbody\n", "utf8")
+            raced = clients.sync_skill("raced-skill", "codex", "antigravity", home=self.home, codex_home=self.codex_dir, ag_cfg=self.ag_cfg, ag_plugins=self.ag_plugins)
+            self.assertFalse(raced["ok"])
+            self.assertEqual(raced["status"], "exists")
+
+        # 7. Cross-process file lock used on skill-meta update without polluting BASE
+        res_meta = c.action({
+            "op": "migrate",
+            "key": json.dumps({"action": "skill-meta", "name": "fallback-skill", "patch": {"favorite": True}}),
+            "rev": self._rev(),
+        })
+        self.assertTrue(res_meta["ok"])
+        self.assertEqual([f.name for f in self.base.iterdir()], ["skill_meta.json"])
 
 
 if __name__ == "__main__":

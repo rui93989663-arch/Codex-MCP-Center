@@ -386,6 +386,20 @@ dialog :focus-visible{outline-offset:1px}
  .row.scenes,#tabs{gap:var(--s2)}
 }
 #grid>.empty{grid-column:1/-1;border:1px dashed var(--line-strong);border-radius:var(--r-card);padding:28px var(--s5);text-align:center;margin:0;background:var(--surface)}
+.eco-skill{content-visibility:auto;contain-intrinsic-size:auto 230px}
+#eco,#skillMetaDlg,#detail,#body{overflow-wrap:anywhere}
+#ecoSkillResults [hidden]{display:none}
+#ecoSkillResults :is(.row,.rail-pill,button,select,strong),.skill-tools :is(input,select,button),#skillMetaDlg label{min-width:0;max-width:100%;white-space:normal}
+#ecoSkillQ{flex:1 1 220px}
+.skill-tools .row,.eco-skill .row{flex-wrap:wrap;gap:4px}
+.skill-tools .row button{padding:3px 8px;min-height:28px;font-size:var(--fs-xs);border-radius:var(--r-pill)}
+.skill-tools .row small{min-width:3em}
+.skill-group{justify-content:flex-start;background:var(--surface-2);color:var(--ink);font-weight:600}
+#ecoSkillSummary{margin-left:auto}
+#skillMetaDlg label{display:block;margin-block:var(--s3)}
+#skillMetaDlg :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;margin-top:4px;color:var(--ink);background:var(--surface-2);padding:8px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);font:inherit}
+#skillMetaDlg footer{flex-wrap:wrap}
+#detail{max-height:55vh;overflow:auto}
 </style>
 <main><a class="skip" href="#grid">跳到服务列表</a>
 <header>
@@ -424,6 +438,16 @@ dialog :focus-visible{outline-offset:1px}
 <dialog id="info" aria-label="服务详情"><div class="sheet-bar"><span class="sheet-title" id="infoTitle">详情</span><button id="infoClose" class="ghost" aria-label="关闭面板">✕</button></div><div id="body"></div></dialog>
 <dialog id="palette" class="palette" aria-label="指令台"><div class="pal-head"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><input id="paletteQ" type="search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" aria-label="搜索指令或服务" placeholder="搜索服务、视图、场景、面板或设置…"><kbd>Esc</kbd></div><div id="paletteList" class="pal-list" role="listbox" aria-label="指令结果"></div><footer class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></footer></dialog>
 <dialog id="eco" class="eco" aria-label="Agent 生态中枢"><div class="eco-bar"><div class="eco-bar-title"><b>Agent 生态中枢</b><span id="ecoMeta">多 Agent 只读扫描与安全互通</span></div><div class="eco-bar-acts"><button id="ecoRefresh">↻ 重新扫描</button><button id="ecoClose" class="ghost" aria-label="关闭生态中枢">✕</button></div></div><div id="ecoTabs" class="eco-tabs" role="tablist" aria-label="生态中枢视图"></div><div id="ecoStatus" role="status"></div><div id="ecoBody" class="eco-body"></div></dialog>
+<dialog id="skillMetaDlg" aria-labelledby="skillHeading">
+ <b id="skillHeading"></b>
+ <label>功能分类<select id="skillCategory"></select></label>
+ <label>自定义分类（选择自动后填写）<input id="skillCustom" placeholder="最多 16 字"></label>
+ <label>标签<input id="skillTags" placeholder="逗号分隔，最多 8 个"></label>
+ <label>备注<textarea id="skillNote" rows="3" placeholder="最多 200 字"></textarea></label>
+ <label><input id="skillFav" type="checkbox"> 收藏</label>
+ <div class="caution" role="alert" id="skillError"></div>
+ <footer><button id="skillAuto">恢复自动分类</button><button id="skillCancel">取消</button><button id="skillSave" class="primary">保存</button></footer>
+</dialog>
 <div id="toasts" class="toasts" role="region" aria-live="polite" aria-label="通知"></div>
 <script>
 const STORE_THEME='mcp-center:v1:theme',STORE_DENSITY='mcp-center:v1:density'
@@ -470,11 +494,19 @@ const marks={
  'context7':'M3 5H11V19H3Z M7 8H9M7 12H9M15 5H22L16 19',
  'serena':'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10M8 7L5 10L8 13M12 7L15 10L12 13'
 }
+function drawIcon(root,d,size,stroke){
+ const ns='http://www.w3.org/2000/svg'
+ const svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path')
+ for(const [key,value] of Object.entries({width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',
+  'stroke-width':stroke,'stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(key,value)
+ svg.ariaHidden='true'
+ path.setAttribute('d',d);svg.append(path);root.append(svg)
+}
 function symbol(row,r){
  const el=put(row,'i','')
  el.style.color=({'机械设计':'var(--cat-mech)','电子设计':'var(--cat-eda)','嵌入式':'var(--cat-emb)','系统':'var(--cat-sys)'})[r.cat]||'var(--accent)'
  const d=Object.hasOwn(marks,r.id)?marks[r.id]:({copper:paths.trace,cua_repl:paths.browser,codex_app:paths.layers})[r.id]||paths[r.icon]||paths.code
- el.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+ drawIcon(el,d,26,1.65)
 }
 const stars=r=>!r.stars?'未统计':'★ '+(r.stars>=1000?(r.stars/1000).toFixed(1)+'k':r.stars)
 function typeOf(r){
@@ -1149,7 +1181,7 @@ function initPrefsUI(){
    const b=btn(tBox,'',()=>applyTheme(key,true))
    b.title=label;b.ariaLabel=label
    b.dataset.themeOpt=key
-   b.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
+   drawIcon(b,d,14,1.9)
    themeButtons.push([key,b])
   }
  }
@@ -1465,21 +1497,226 @@ function renderEcoOverview(box){
   for(const w of ecoData.warnings)put(sec,'p',w,'caution')
  }
 }
+const skillView={q:'',group:'category',sort:'name',target:'',filters:{},closed:new Set()}
+function normalizeSkill(sk){
+ const sources=sk.sources||{},agents=sk.agents||Object.keys(sources),meta=sk.meta||{}
+ const size=Math.max(0,...Object.values(sources).map(s=>s.bytes||0))
+ const origins=[...new Set(Object.values(sources).map(v=>v.origin?.startsWith('plugin:')?'plugin':'user'))]
+ const tags=sk.effective_tags||meta.tags||[],category=sk.effective_category||'other',label=sk.effective_category_label||'其他'
+ const favorite=sk.favorite??!!meta.favorite,heavy=sk.heavy??(size>=16384)
+ const status=[agents.length===1?'single':sk.drift?'drift':'same',favorite?'favorite':'',heavy?'heavy':''].filter(Boolean)
+ const search=[sk.name,sk.display_name,sk.description,meta.note,label,...tags,...agents,...agents.map(a=>ECO_NAMES[a]),
+  ...Object.values(sources).map(v=>v.origin),...(sk.plugin_names||[])].join(' ').toLowerCase()
+ return {...sk,sources,agents,count:agents.length,meta,size,favorite,heavy,tags,category,label,search,
+  facets:{host:agents,origin:origins,category:[category],status,tag:tags}}
+}
+function skillDetails(sk){
+ const box=$('body');box.replaceChildren();setInfoTitle('技能详情')
+ put(box,'h3',sk.display_name||sk.name)
+ put(box,'p',sk.name+' · '+sk.label+' · '+({auto:'自动',manual:'手动',custom:'自定义'}[sk.effective_category_source]||'自动'))
+ put(box,'p','自动分类 · '+(sk.auto_category_label||'其他')+' / '+(sk.category_basis||[]).join('，'))
+ put(box,'p','标签 · '+(sk.tags.join('、')||'无'))
+ put(box,'p','备注 · '+(sk.meta.note||'无'))
+ for(const id of sk.agents){
+  const v=sk.sources[id]||{}
+  put(box,'strong',ECO_NAMES[id]+' · '+(v.origin==='user'?'用户自装':v.origin||'未知'))
+  put(box,'div',v.logical_path||'','eco-path')
+  put(box,'p','SHA-256 前缀 '+v.sha256+' · '+v.bytes+' B · 约 '+v.tokens+' tokens')
+ }
+ $('info').showModal()
+}
+async function skillRequest(payload){
+ const v=await rpc('tools/call',{name:'center_migrate',arguments:{key:JSON.stringify(payload),rev:data.rev}})
+ if(v.isError)throw Error()
+ return v.structuredContent||JSON.parse(v.content[0].text)
+}
+async function saveSkill(sk,patch,editor=false){
+ if(!ready||busy||ecoLoading)return
+ busy=true
+ try{
+  const res=await skillRequest({action:'skill-meta',name:sk.name,patch})
+  if(!res.ok)throw Error()
+  const raw=ecoData.skills.find(s=>s.name===sk.name),meta=res.meta
+  const category=meta.custom_category?'custom:'+meta.custom_category:meta.category||sk.auto_category||'other'
+  Object.assign(raw,{meta,favorite:!!meta.favorite,effective_category:category,
+   effective_category_label:meta.custom_category||ecoData.skill_categories?.[category]||sk.auto_category_label||'其他',
+   effective_category_source:meta.custom_category?'custom':meta.category?'manual':'auto',
+   effective_tags:[...new Set([...(meta.tags||[]),...(sk.auto_tags||[])])]})
+  if(editor)$('skillMetaDlg').close()
+  setEcoStatus('已保存本地分类 · '+sk.name)
+ }catch{
+  const msg='保存失败，请检查本地元数据与写入权限。'
+  if(editor)$('skillError').textContent=msg
+  else setEcoStatus(msg)
+  return
+ }finally{busy=false}
+ if(ecoTab==='skills')renderEco()
+}
+function editSkill(sk){
+ if(busy||ecoLoading)return
+ const dlg=$('skillMetaDlg'),cat=$('skillCategory'),custom=$('skillCustom'),tags=$('skillTags'),note=$('skillNote'),fav=$('skillFav')
+ $('skillHeading').textContent='分类与标签 · '+sk.name
+ $('skillError').textContent=''
+ cat.replaceChildren()
+ put(cat,'option','自动 · '+(sk.auto_category_label||'其他')).value=''
+ for(const [key,label] of Object.entries(ecoData.skill_categories||{}))put(cat,'option',label).value=key
+ cat.value=sk.meta.category||'';custom.value=sk.meta.custom_category||''
+ tags.value=(sk.meta.tags||[]).join(', ');note.value=sk.meta.note||'';fav.checked=sk.favorite
+ $('skillCancel').onclick=()=>{if(!busy)dlg.close()}
+ dlg.oncancel=e=>{if(busy)e.preventDefault()}
+ $('skillAuto').onclick=()=>{cat.value='';custom.value=''}
+ $('skillSave').onclick=()=>{
+  const list=tags.value?tags.value.split(/[,，]/).map(t=>t.trim()):[]
+  const bad=(s,n)=>!s||s!==s.trim()||[...s].length>n||/[/\\:<>\x00-\x1f\x7f-\x9f\ud800-\udfff]/u.test(s)
+  if((cat.value&&!Object.hasOwn(ecoData.skill_categories||{},cat.value))||(custom.value&&(cat.value||bad(custom.value,16)))||list.length>8||list.some(t=>bad(t,20))||[...note.value].length>200){
+   $('skillError').textContent='自定义分类须选择自动，限 16 字。标签最多 8 个，每个 1–20 字。分类和标签禁用 / \\ : < > 和控制符。备注限 200 字。'
+   return
+  }
+  saveSkill(sk,{category:cat.value,custom_category:custom.value,tags:list,note:note.value,favorite:fav.checked},true)
+ }
+ dlg.showModal()
+}
+function batchSkills(rows,to){
+ if(busy||ecoLoading||!ready)return
+ const missing=rows.filter(s=>!s.agents.includes(to)&&s.agents.length)
+ if(!to||!missing.length||missing.length>50){
+  setEcoStatus(!to?'没有可用目标':!missing.length?'目标没有缺失技能':'超过 50 项，请缩小筛选范围')
+  return
+ }
+ const pickSrc=s=>s.agents.find(a=>s.sources?.[a]?.origin==='user')||s.agents[0]
+ const items=missing.map(s=>({name:s.name,from:pickSrc(s)}))
+ const driftCount=missing.filter(s=>s.drift).length
+ const details=missing.map((s,i)=>{const src=items[i].from;return s.name+' · '+ECO_NAMES[src]+' · '+s.sources[src]?.sha256+(s.drift?'（存在漂移）':'')})
+ const headNote='仅复制首个来源（优先用户自装）的 SKILL.md，合计上限 8 MiB，已有文件不覆盖。'+(driftCount?'\n注意：其中 '+driftCount+' 项存在跨宿主漂移，请核对下方来源与哈希。':'')
+ confirmEcoModal({title:'向 '+ECO_NAMES[to]+' 补齐 '+items.length+' 项技能',
+  detail:headNote+'\n\n'+details.join('\n'),
+  onConfirm:async()=>{
+   if(busy||ecoLoading||!ready)return
+   busy=true
+   try{
+    const r=await skillRequest({action:'skill-sync-batch',to,items,overwrite:false})
+    setEcoStatus('已补齐 '+r.synced.length+' 项 · 跳过 '+r.skipped.length+' 项 · 失败 '+r.failed.length+' 项 '+r.failed.map(f=>f.name).join('、'))
+   }catch{setEcoStatus('补齐失败，请检查目标、权限及 8 MiB 上限。');return}
+   finally{busy=false}
+   await refreshEco(true)
+  }})
+}
 function renderEcoSkills(box){
- const skills=ecoData.skills||[],agents=ecoData.agents||[]
- const detectedIds=agents.filter(a=>a.root_exists).map(a=>a.id)
- const s=ecoData.summary||{}
- put(box,'p','共 '+(s.unique_skills||skills.length)+' 项唯一技能，其中 '+(s.drift_skills||0)+' 项存在跨 Agent 内容漂移。同步仅原子复制单个 SKILL.md（≤256 KiB），默认不覆盖同名，目标根目录必须已存在。')
- if(!skills.length){put(box,'p','未在白名单目录中发现任何 SKILL.md。','empty');return}
- const list=put(box,'div','','eco-list')
+ const skills=(ecoData.skills||[]).map(normalizeSkill),v=skillView
+ const detectedIds=(ecoData.agents||[]).filter(a=>a.root_exists).map(a=>a.id)
+ const categories=new Map(Object.entries(ecoData.skill_categories||{})),tags=new Map()
+ for(const s of skills){
+  categories.set(s.category,s.label)
+  for(const t of s.tags)tags.set(t,t)
+ }
+ const facets=[
+  ['host','宿主',Object.entries(ECO_NAMES)],['origin','性质',[['user','用户自装'],['plugin','插件附带']]],
+  ['status','状态',[['drift','存在漂移'],['single','仅单来源'],['same','多来源一致'],['favorite','已收藏'],['heavy','重载']]],
+  ['category','分类',[...categories]],['tag','标签',[...tags]]]
+ const panel=put(box,'div','','eco-sec eco-card skill-tools'),head=put(panel,'div','','row')
+ const q=put(head,'input','');q.id='ecoSkillQ';q.placeholder='搜索技能、插件、标签或备注';q.ariaLabel=q.placeholder;q.value=v.q
+ function select(root,title,entries,value,change){
+  const el=put(root,'select','');el.ariaLabel=title
+  for(const [id,label] of entries)put(el,'option',label).value=id
+  el.value=value;el.onchange=()=>change(el.value)
+  return el
+ }
+ const sorts={name:()=>0,count:(a,b)=>b.count-a.count,drift:(a,b)=>+!!b.drift- +!!a.drift,size:(a,b)=>b.size-a.size,favorite:(a,b)=>+b.favorite- +a.favorite}
+ select(head,'排序',[['name','名称'],['count','覆盖来源数'],['drift','漂移优先'],['size','体积'],['favorite','收藏优先']],v.sort,id=>{v.sort=id;draw()})
+ btn(head,'重置筛选',()=>{v.filters={};q.value=v.q='';v.closed.clear();draw()},'ghost')
+ const controls=new Map()
+ for(const [key,title,entries] of facets){
+  if(!entries.some(([id])=>id===v.filters[key]))delete v.filters[key]
+  const row=put(panel,'div','','row'),updates=[]
+  controls.set(key,updates)
+  put(row,'small',title)
+  if(key==='tag'){
+   const el=select(row,title,[['','全部'],...entries],v.filters[key]||'',id=>{v.filters[key]=id;draw()})
+   updates.push(counts=>{
+    el.value=v.filters[key]||''
+    ;[['','全部'],...entries].forEach(([id,label],i)=>el.children[i].textContent=label+' · '+(counts.get(id)||0))
+   })
+  }else for(const [id,label] of [['','全部'],...entries]){
+   const b=btn(row,label,()=>{v.filters[key]=id;draw()})
+   updates.push(counts=>{
+    const active=(v.filters[key]||'')===id
+    b.className=active?'sel':'ghost';b.setAttribute('aria-pressed',String(active))
+    b.textContent=label+' '+(counts.get(id)||0)
+   })
+  }
+ }
+ const actions=put(panel,'div','','eco-sync')
+ put(actions,'small','补齐到')
+ if(!detectedIds.includes(v.target))v.target=detectedIds[0]||''
+ select(actions,'补齐目标',detectedIds.map(id=>[id,ECO_NAMES[id]]),v.target,id=>v.target=id)
+ let rows=[]
+ btn(actions,'批量补齐当前筛选结果',()=>batchSkills(rows,v.target),'primary')
+ put(actions,'small','仅 SKILL.md · 不覆盖')
+ const views=put(box,'div','','eco-sec'),bar=put(views,'div','','row')
+ const groups=[['category','按功能'],['host','按宿主'],['origin','按性质'],['flat','平铺']]
+ const buttons=groups.map(([id,label])=>btn(bar,label,()=>{v.group=id;draw()}))
+ const summary=put(bar,'small','');summary.id='ecoSkillSummary';summary.setAttribute('aria-live','polite')
+ const results=put(box,'div','','eco-list');results.id='ecoSkillResults'
+ function draw(){
+  const words=v.q.trim().toLowerCase().split(/\s+/)
+  const matches=skills.filter(s=>words.every(w=>s.search.includes(w)))
+  const pass=(s,except)=>facets.every(([k])=>k===except||!v.filters[k]||s.facets[k].includes(v.filters[k]))
+  for(const [key] of facets){
+   const counts=new Map()
+   for(const s of matches)if(pass(s,key)){
+    for(const id of ['',...s.facets[key]])counts.set(id,(counts.get(id)||0)+1)
+   }
+   for(const fn of controls.get(key))fn(counts)
+  }
+  rows=matches.filter(s=>pass(s)).sort((a,b)=>sorts[v.sort](a,b)||a.name.localeCompare(b.name))
+  summary.textContent='显示 '+rows.length+' / '+skills.length+' 项'
+  buttons.forEach((b,i)=>{b.className=groups[i][0]===v.group?'sel':'ghost';b.setAttribute('aria-pressed',String(b.className==='sel'))})
+  results.replaceChildren()
+  if(!rows.length)put(results,'p','没有匹配的技能','empty')
+  if(v.group==='flat')return renderSkillCards(results,rows,detectedIds)
+  for(const [id,label] of facets.find(([k])=>k===v.group)[2]){
+   const members=rows.filter(s=>s.facets[v.group].includes(id))
+   if(!members.length)continue
+   const key=v.group+':'+id
+   const b=btn(results,'',()=>{v.closed.has(key)?v.closed.delete(key):v.closed.add(key);toggle()},'skill-group')
+   const list=put(results,'div','','eco-list')
+   function toggle(){
+    const open=!v.closed.has(key)
+    b.textContent=(open?'▾ ':'▸ ')+label+' · '+members.length
+    b.setAttribute('aria-expanded',String(open));list.replaceChildren();list.hidden=!open
+    if(open)renderSkillCards(list,members,detectedIds)
+   }
+   toggle()
+  }
+ }
+ q.oninput=e=>{if(!e?.isComposing){v.q=q.value;draw()}}
+ q.oncompositionend=()=>q.oninput()
+ q.onkeydown=e=>{
+  if(e.key!=='Escape')return
+  e.stopPropagation?.();e.preventDefault?.()
+  if(!e.isComposing&&e.keyCode!==229){q.value='';q.oninput()}
+ }
+ draw()
+}
+function renderSkillCards(list,skills,detectedIds){
  for(const sk of skills){
-  const item=put(list,'div','','eco-item')
+  const item=put(list,'div','','eco-item eco-skill')
   const top=put(item,'div','','eco-item-top')
   const titleWrap=put(top,'div','','row')
   put(titleWrap,'strong',sk.display_name||sk.name)
   put(titleWrap,'span',sk.name,'rail-pill')
   if(sk.drift)put(titleWrap,'span','存在漂移','rail-pill warn')
-  put(top,'small','覆盖 '+sk.count+' 个来源')
+  const star=btn(top,sk.favorite?'★ 已收藏':'☆ 收藏',()=>saveSkill(sk,{favorite:!sk.favorite}),'ghost')
+  star.setAttribute('aria-pressed',String(sk.favorite))
+  put(top,'small','覆盖 '+sk.count+' 个来源 · '+formatSize(sk.size))
+  const labels=put(item,'div','','eco-pills')
+  put(labels,'span',sk.label,'rail-pill ok')
+  if(sk.heavy)put(labels,'span','重载','rail-pill warn')
+  for(const t of sk.tags)put(labels,'span',t,'rail-pill')
+  if(sk.meta.note)put(item,'small','备注 · '+[...sk.meta.note].slice(0,60).join('')+([...sk.meta.note].length>60?'…':''))
+  const tools=put(item,'div','','row')
+  btn(tools,'详情',()=>skillDetails(sk),'ghost')
+  btn(tools,'分类与标签',()=>editSkill(sk),'ghost')
   if(sk.description)put(item,'small',sk.description)
   const pills=put(item,'div','','eco-pills')
   for(const aid of ['codex','antigravity','claude','dsh','agents']){
@@ -1513,7 +1750,7 @@ function renderEcoSkills(box){
    srcSel.onchange=updateDst
    btn(bar,'同步 SKILL.md',()=>{
     const from=srcSel.value||srcCandidates[0],to=dstSel.value
-    if(!from||!to||from===to)return
+    if(busy||ecoLoading||!from||!to||from===to)return
     const srcPath=sk.sources?.[from]?.logical_path||((ECO_ROOTS[from]||from)+'/skills/'+sk.name+'/SKILL.md')
     const dstPath=(ECO_ROOTS[to]||to)+'/skills/'+sk.name+'/SKILL.md'
     confirmEcoModal({
@@ -1963,6 +2200,10 @@ if($('paletteQ')){
 }
 addEventListener('keydown',e=>{
  const key=e.key||''
+ if($('skillMetaDlg')?.open||($('eco')?.open&&$('info').open)){
+  if((e.ctrlKey||e.metaKey)&&key.toLowerCase()==='k')e.preventDefault?.()
+  return
+ }
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&key.toLowerCase()==='k'){
   e.preventDefault?.()
   if($('palette').open)closePalette()

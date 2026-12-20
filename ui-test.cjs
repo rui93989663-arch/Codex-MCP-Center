@@ -45,6 +45,7 @@ const doc={
  activeElement:null,
  getElementById:k=>els[k]??=el(),
  createElement:el,
+ createElementNS:(ns,tag)=>el(tag),
  querySelectorAll(sel){
   if(sel.startsWith('#')){const e=els[sel.slice(1)];return e?[e]:[]}
   if(sel==='dialog[open]')return Object.values(els).filter(e=>e.open)
@@ -108,7 +109,9 @@ const parent={postMessage(m){
    let parsed=null;try{parsed=JSON.parse(k)}catch{}
    if(parsed&&parsed.action){
     ecoMigrates.push(parsed)
-    if(parsed.action==='skill-sync')result={ok:true,status:'synced',name:parsed.name,from:parsed.from,to:parsed.to,target:'~/.agents/skills/'+parsed.name+'/SKILL.md',bytes:200,sha256:'1111aaaa'}
+    if(parsed.action==='skill-meta')result={ok:true,meta:{...ecoMock.skills.find(s=>s.name===parsed.name).meta,...parsed.patch}}
+    else if(parsed.action==='skill-sync-batch')result={ok:true,synced:parsed.items,skipped:[],failed:[]}
+    else if(parsed.action==='skill-sync')result={ok:true,status:'synced',name:parsed.name,from:parsed.from,to:parsed.to,target:'~/.agents/skills/'+parsed.name+'/SKILL.md',bytes:200,sha256:'1111aaaa'}
     else if(parsed.action==='export-external')result={template:'{"mcpServers":{"demo":{"env":{"KEY":"<SET_VALUE>"},"note":"'+xssProbe+'"}}}',env_keys:['KEY'],target:parsed.source==='claude'?'~/.claude.json':'~/.dsh/mcp_connector.json'}
     else if(parsed.action==='import-external')result={...state,imported:parsed.ids,skipped:{},env_keys:['CLAUDE_TOKEN'],source:parsed.source}
    }else result={...state,imported:['ag_demo']}
@@ -623,6 +626,80 @@ setImmediate(async()=>{
  assert.equal(ecoMigrates.at(-1).action,'skill-sync')
  assert.equal(ecoMigrates.at(-1).overwrite,false)
  assert(els.ecoStatus.textContent.includes('已同步 pcb-check'))
+
+ // Workbench uses legacy rows and enriched plugin rows together.
+ {
+  const tick=()=>new Promise(setImmediate)
+  const nodes=pred=>{const out=[];walk(els.ecoBody,n=>{if(pred(n))out.push(n)});return out}
+  const find=pred=>{const n=nodes(pred)[0];assert(n,String(pred));return n}
+  const click=text=>find(n=>n.textContent===text&&n.tagName==='BUTTON').onclick()
+  const byId=id=>find(n=>n.id===id)
+  const cards=()=>nodes(n=>n.className?.includes('eco-skill'))
+  const plugin={name:'a-data',display_name:'Alpha',agents:['codex'],sources:{codex:{origin:'plugin:charts',bytes:16384,sha256:'feedbeef',logical_path:xssProbe}},
+   auto_category:'data',auto_category_label:'数据与分析',effective_category:'data',effective_category_label:'数据与分析',category_basis:['tags +16'],
+   effective_tags:['abc'],auto_tags:['abc'],meta:{note:xssProbe}}
+  ecoMock.skills.push(plugin)
+  ecoMock.skill_categories={data:'数据与分析',other:'其他'}
+  ctx.renderEco()
+  assert.equal(cards().length,2)
+  const group=find(n=>n.getAttribute('aria-expanded')==='true')
+  group.onclick();assert.equal(group.getAttribute('aria-expanded'),'false');assert.equal(cards().length,1)
+  group.onclick()
+  const q=byId('ecoSkillQ')
+  q.value='charts alpha';q.oninput({isComposing:true});assert.equal(cards().length,2)
+  q.oncompositionend();assert.equal(cards().length,1)
+  q.onkeydown({key:'Escape',keyCode:229});assert(q.value)
+  q.onkeydown({key:'Escape'});assert.equal(q.value,'');assert(els.eco.open)
+  click('插件附带 1');click('重载 1')
+  assert(treeText(byId('ecoSkillSummary')).includes('1 / 2'))
+  click('Claude Code 0');assert.equal(cards().length,0)
+  click('重置筛选');click('按宿主');assert.equal(cards().length,3)
+  click('按性质');assert.equal(cards().length,2)
+  click('平铺')
+  const sort=find(n=>n.ariaLabel==='排序')
+  for(const [key,first] of [['count','PCB Check'],['drift','PCB Check'],['size','Alpha'],['name','Alpha'],['favorite','Alpha']]){
+   sort.value=key;sort.onchange();assert(treeText(cards()[0]).includes(first))
+  }
+  const tag=find(n=>n.ariaLabel==='标签')
+  tag.value='abc';tag.onchange();assert.equal(cards().length,1)
+  const prior=calls.length
+  click('详情');assert(els.info.open&&treeText(els.body).includes('tags +16')&&treeText(els.body).includes(xssProbe))
+  dispatch('keydown',{key:'Escape'});assert(els.eco.open);els.info.close()
+  click('分类与标签')
+  for(const key of ['Escape','/','k'])dispatch('keydown',{key,ctrlKey:key==='k'})
+  assert(els.eco.open&&!els.palette.open&&!els.q.focused)
+  for(const bad of ['x/y','x\\y','x:y','x<y','x>y','a\tb','a'.repeat(21),Array(9).fill('a').join(',')]){
+   els.skillTags.value=bad;els.skillSave.onclick();assert(els.skillError.textContent)
+  }
+  els.skillCancel.onclick();assert.equal(calls.length,prior)
+  click('分类与标签');els.skillCustom.value='本地';els.skillCategory.value='other';els.skillSave.onclick()
+  assert.equal(calls.length,prior)
+  els.skillAuto.onclick();els.skillCustom.value='常用';els.skillTags.value='one,two'
+  els.skillSave.onclick();els.skillSave.onclick();await tick()
+  assert.equal(calls.length,prior+1);assert(!els.skillMetaDlg.open)
+  assert(treeText(els.ecoBody).includes('常用'))
+  click('☆ 收藏');await tick();assert(treeText(els.ecoBody).includes('★ 已收藏'))
+  click('重置筛选');click('按功能')
+  const batch=()=>click('批量补齐当前筛选结果')
+  batch();assert(!els.modal.open&&els.ecoStatus.textContent.includes('没有缺失'))
+  const target=find(n=>n.ariaLabel==='补齐目标')
+  target.value='agents';target.onchange()
+  ctx.batchSkills(Array(51).fill(ctx.normalizeSkill(plugin)),'agents')
+  assert(!els.modal.open&&els.ecoStatus.textContent.includes('50'))
+  find(n=>n.getAttribute('aria-expanded')==='true').onclick()
+  batch();assert(els.modal.open&&els.detail.textContent.includes('a-data')&&els.detail.textContent.includes('pcb-check'))
+  const before=calls.length
+  els.cancel.onclick();assert.equal(calls.length,before)
+  batch();els.yes.onclick();els.yes.onclick();await tick()
+  assert.equal(calls.length,before+2)
+  assert.equal(ecoMigrates.at(-1).action,'skill-sync-batch')
+  assert.equal(ecoMigrates.at(-1).overwrite,false)
+  assert.equal(ecoMigrates.at(-1).items.length,2)
+  assert(els.ecoStatus.textContent.includes('已补齐 2'))
+  for(const root of Object.values(els))walk(root,n=>assert.strictEqual(n.innerHTML,undefined))
+  ecoMock.skills.pop()
+  console.log('Skills: IME, facets, groups, sorting, details, metadata, batch, XSS OK')
+ }
 
  // View 3: Rules & Hooks
  els.ecoTabs.children[2].onclick()

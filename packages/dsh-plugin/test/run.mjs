@@ -129,6 +129,9 @@ try {
     assert(html.includes('MCP 管理中心'));
     assert(html.includes(`v${pkg.version}`));
     assert(html.includes('id="eco"'));
+    assert(html.includes('ecoSkillQ'));
+    assert(html.includes('id="skillMetaDlg"'));
+    assert(html.includes('skill-sync-batch'));
     assert(html.includes('id="palette"'));
 
     // RPC ui/initialize

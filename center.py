@@ -651,6 +651,34 @@ def report(save):
         result["path"]="reports/"+path.name
     return result
 
+def _skill_paths():
+    # Some hosts resolve configured paths at startup. Keep link checks effective.
+    def original(active, env, default):
+        candidate=Path(os.environ.get(env) or default)
+        try:
+            return candidate if candidate.resolve()==active else active
+        except OSError:
+            return active
+    return dict(
+        codex_home=original(CFG.parent,"CODEX_HOME",Path.home()/".codex"),
+        ag_cfg=original(AG_CFG,"ANTIGRAVITY_CONFIG",Path.home()/".gemini/config/mcp_config.json"),
+        ag_plugins=original(AG_PLUGINS,"ANTIGRAVITY_PLUGINS",Path.home()/".gemini/config/plugins"),
+    )
+
+@contextmanager
+def _meta_lock(base):
+    base=Path(base)
+    base.mkdir(parents=True,exist_ok=True)
+    digest=hashlib.sha256(str(base.resolve()).encode("utf8")).hexdigest()[:16]
+    lock_path=Path(tempfile.gettempdir())/f"mcp-center-meta-{digest}.lock"
+    with JOURNAL_MUTEX:
+        with lock_path.open("a+b") as lf:
+            lf.write(b"\0")
+            lf.flush()
+            updater.lock_file(lf,wait=True)
+            yield
+
+
 def action(a):
     global HARNESS
     op=a.get("op","list")
@@ -670,14 +698,16 @@ def action(a):
         if k=="ecosystem":
             snap=snapshot()
             servers=read(read_cfg_bytes()).get("mcp_servers",{})
-            return clients.ecosystem_scan(
-                codex_home=CFG.parent,
-                ag_cfg=AG_CFG,
-                ag_plugins=AG_PLUGINS,
+            warnings=[]
+            result=clients.ecosystem_scan(
+                skill_meta=clients.load_skill_meta(BASE,warnings),
+                **_skill_paths(),
                 active_harness=HARNESS,
                 current_budget=snap["budget"],
                 current_server_ids=set(servers.keys()),
             )
+            result["warnings"].extend(warnings)
+            return result
         servers=read(read_cfg_bytes()).get("mcp_servers",{})
         return doctor.diagnose(k or "all",servers,probe=(a.get("target")=="probe"))
     if op=="manifest":
@@ -711,6 +741,14 @@ def action(a):
         req=json.loads(k)
         if isinstance(req,dict) and "action" in req:
             act=req.get("action")
+            if act=="skill-meta":
+                if set(req)!={"action","name","patch"}:raise ValueError
+                with _meta_lock(BASE):
+                    return clients.update_skill_meta(BASE,req["name"],req["patch"])
+            if act=="skill-sync-batch":
+                if set(req)-{"action","to","items","overwrite"}:raise ValueError
+                return clients.sync_skill_batch(req.get("to"),req.get("items"),req.get("overwrite",False),
+                    **_skill_paths())
             if act=="skill-sync":
                 overwrite=req.get("overwrite",False)
                 if type(overwrite) is not bool:
@@ -720,9 +758,7 @@ def action(a):
                     req.get("from",""),
                     req.get("to",""),
                     overwrite=overwrite,
-                    codex_home=CFG.parent,
-                    ag_cfg=AG_CFG,
-                    ag_plugins=AG_PLUGINS,
+                    **_skill_paths(),
                 )
             if act=="export-external":
                 src=req.get("source","")

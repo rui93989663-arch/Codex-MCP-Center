@@ -432,6 +432,8 @@ def _is_link_or_junction(path):
         if path.is_symlink():
             return True
         isj = getattr(os.path, "isjunction", None)
+        if os.name == "nt" and not isj and os.path.lexists(path):
+            return bool(os.lstat(path).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
         if isj and isj(path):
             return True
     except OSError:
@@ -741,8 +743,182 @@ def _parse_dsh_yaml_mcp(text):
     return servers, warning
 
 
+# Declaration order breaks ties. Each field contributes once per domain.
+SKILL_DOMAINS = {
+    "hardware": ("硬件与嵌入式", "embedded stm32 pcb kicad easyeda mcu firmware arduino esp32 platformio solidworks cad robotics 嵌入式 硬件 电路 机器人 单片机"),
+    "frontend": ("前端与设计", "design ui ux css html react vue figma webgl 前端 设计 界面"),
+    "development": ("开发与调试", "dev debug debugging testing test python javascript typescript code coding git cpp api backend 开发 代码 编程 调试 测试"),
+    "browser": ("浏览器与自动化", "automation playwright selenium chrome puppeteer devtools 浏览器 自动化"),
+    "data": ("数据与分析", "analysis analytics database sql bigquery pandas excel xlsx ml 数据 分析 统计 建模"),
+    "research": ("科研与文献", "science scientific literature paper arxiv pubmed citation 科研 文献 论文 研究"),
+    "documents": ("文档与内容", "document docs docx pdf pptx latex markdown writing content slides 文档 写作 内容 排版"),
+    "orchestration": ("编排与协作", "agent agents multiagent workflow collaboration handoff planning 编排 协作 调度 智能体"),
+    "ops": ("系统与运维", "system devops deployment deploy docker linux cloud kubernetes monitoring security 系统 运维 部署 监控 安全"),
+    "other": ("其他", ""),
+}
+SKILL_CATEGORIES = {k: v[0] for k, v in SKILL_DOMAINS.items()}
+META_SCHEMA = "mcp-center-skill-meta/v1"
+BAD_LABEL = re.compile(r"[/\\:<>\x00-\x1f\x7f-\x9f\ud800-\udfff]")
+
+
+def _valid_label(value, limit):
+    return (isinstance(value, str) and 0 < len(value) <= limit
+            and value == value.strip() and not BAD_LABEL.search(value))
+
+
+def _keyword(word, text):
+    if word not in text:
+        return False
+    if word.isascii():
+        return re.search(r"(?<![a-z0-9])" + re.escape(word) + r"(?![a-z0-9])", text)
+    return word in text
+
+
+def classify_skill(name, display_name, description, plugin_names=(), fm_category="", fm_tags=()):
+    tags = [t for t in fm_tags if _valid_label(t, 20)][:12]
+    fields = [("category", fm_category.lower(), 50), ("tags", " ".join(tags).lower(), 16),
+              ("name", (name + " " + display_name).lower(), 8),
+              ("desc", description.lower(), 2), ("plugin", " ".join(plugin_names).lower(), 1)]
+    winner, best, basis = "other", 0, []
+    for key, (label, words) in SKILL_DOMAINS.items():
+        score, hits = 0, []
+        for field, text, weight in fields:
+            if not text:
+                continue
+            if field == "category" and text in (*SKILL_CATEGORIES, *SKILL_CATEGORIES.values()):
+                hit = text if text in (key, label) else None
+            else:
+                hit = next((w for w in [key, label, *words.split()] if _keyword(w, text)), None)
+            if hit:
+                score += weight
+                hits.append(f"{field} +{weight} · {hit}")
+        if score > best:
+            winner, best, basis = key, score, hits
+    derived = [b.split(" · ")[1] for b in basis]
+    return {"category": winner, "label": SKILL_CATEGORIES[winner],
+            "tags": list(dict.fromkeys(tags + derived))[:12], "basis": basis or ["未命中关键词"]}
+
+
+def _clean_skill_patch(patch):
+    if not isinstance(patch, dict) or patch.keys() - {"category", "custom_category", "tags", "favorite", "note"}:
+        raise ValueError("Invalid metadata fields")
+    cat, custom = patch.get("category", ""), patch.get("custom_category", "")
+    tags, note = patch.get("tags", []), patch.get("note", "")
+    if not isinstance(cat, str) or (cat and (cat not in SKILL_CATEGORIES or custom)):
+        raise ValueError("Invalid category")
+    if custom != "" and not _valid_label(custom, 16):
+        raise ValueError("Invalid custom category")
+    if not isinstance(tags, list) or len(tags) > 8 or not all(_valid_label(t, 20) for t in tags):
+        raise ValueError("Invalid tags")
+    if (not isinstance(note, str) or len(note) > 200 or re.search(r"[\ud800-\udfff]", note)
+            or type(patch.get("favorite", False)) is not bool):
+        raise ValueError("Invalid note or favorite")
+    return {k: v for k, v in patch.items() if v}
+
+
+def _validate_meta(meta):
+    if not isinstance(meta, dict) or len(meta) > 1000 or not all(map(_is_safe_skill_name, meta)):
+        raise ValueError("Invalid skill metadata index")
+    return {name: clean for name, entry in meta.items() if (clean := _clean_skill_patch(entry))}
+
+
+def _unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate field")
+    return obj
+
+
+def _read_meta(base):
+    raw, status = _safe_read_bytes(Path(base) / "skill_meta.json", Path(base), MAX_TEXT_BYTES)
+    if status == "missing":
+        return {}
+    if status != "ok":
+        raise ValueError("Unsafe metadata file")
+    obj = json.loads(raw.decode("utf8"), object_pairs_hook=_unique_fields)
+    if not isinstance(obj, dict) or set(obj) != {"schema", "skills"} or obj["schema"] != META_SCHEMA:
+        raise ValueError("Invalid metadata schema")
+    return _validate_meta(obj["skills"])
+
+
+def load_skill_meta(base, warnings=None):
+    try:
+        return _read_meta(base)
+    except (OSError, ValueError, RecursionError):
+        if warnings is not None:
+            warnings.append("skill_meta.json 损坏或不安全，已按自动分类显示。")
+        return {}
+
+
+def _atomic_file(path, raw, root, overwrite):
+    if _has_symlink_segment(path, root):
+        raise ValueError("Unsafe path")
+    tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    try:
+        with tmp:
+            tmp.write(raw)
+        if _has_symlink_segment(path, root) or not path.parent.resolve().is_relative_to(root.resolve()):
+            raise ValueError("Unsafe path")
+        if overwrite:
+            os.replace(tmp.name, path)
+        else:
+            # Atomic create-if-absent: prefer hard link, fall back to O_CREAT|O_EXCL
+            # only when the filesystem reports hard links unsupported.
+            try:
+                os.link(tmp.name, path)
+            except FileExistsError:
+                raise
+            except OSError as exc:
+                import errno as _errno
+                unsupported = {
+                    getattr(_errno, n, None)
+                    for n in ("EPERM", "EXDEV", "ENOTSUP", "EOPNOTSUPP", "EINVAL")
+                } - {None}
+                if exc.errno not in unsupported and getattr(exc, "winerror", None) not in (1, 50):
+                    raise
+                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+                fd = os.open(path, flags, 0o600)
+                try:
+                    os.write(fd, raw)
+                finally:
+                    os.close(fd)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+def save_skill_meta(base, meta):
+    base = Path(base)
+    path = base / "skill_meta.json"
+    obj = {"schema": META_SCHEMA, "skills": _validate_meta(meta)}
+    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf8")
+    if len(raw) > MAX_TEXT_BYTES:
+        raise ValueError("Metadata too large")
+    if os.path.lexists(path):
+        _read_meta(base)  # Never overwrite an unreadable or malformed file.
+    base.mkdir(parents=True, exist_ok=True)
+    _atomic_file(path, raw, base, True)
+
+
+def update_skill_meta(base, name, patch):
+    if not _is_safe_skill_name(name):
+        raise ValueError("Invalid skill name")
+    _clean_skill_patch(patch)
+    meta = _read_meta(base)
+    entry = _clean_skill_patch({**meta.get(name, {}), **patch})
+    if entry:
+        meta[name] = entry
+    else:
+        meta.pop(name, None)
+    save_skill_meta(base, meta)
+    return {"ok": True, "name": name, "meta": entry, "removed": not entry}
+
+
 def _parse_skill_frontmatter(text, fallback_name):
-    """Extract name and description from YAML frontmatter without third-party dependencies."""
+    return _skill_fields(text, fallback_name)[:2]
+
+
+def _skill_fields(text, fallback_name):
+    category, tags = "", []
     name = fallback_name
     desc = ""
     lines = text.splitlines()
@@ -770,6 +946,16 @@ def _parse_skill_frontmatter(text, fallback_name):
                     i = j - 1
                 else:
                     val = _unquote_yaml(val)
+                if key == "category" and _valid_label(val, 32):
+                    category = val
+                elif key == "tags":
+                    values = _parse_yaml_flow_list(val)
+                    if values is None:
+                        values = val.split(",") if val else []
+                        while i + 1 < len(fm_lines) and fm_lines[i + 1].strip().startswith("- "):
+                            i += 1
+                            values.append(_unquote_yaml(fm_lines[i].strip()[2:]))
+                    tags = [t.strip() for t in values if _valid_label(t.strip(), 20)][:12]
                 if key == "name" and val:
                     name = val[:80]
                 elif key == "description" and val:
@@ -783,7 +969,7 @@ def _parse_skill_frontmatter(text, fallback_name):
                 break
     desc = re.sub(r"[\x00-\x1f]+", " ", desc).strip()[:200]
     name = re.sub(r"[\x00-\x1f]+", " ", name).strip()[:80] or fallback_name
-    return name, desc
+    return name, desc, category, tags
 
 
 def _scan_skills_in_dir(skills_dir, root, roots, agent_id, origin_kind="user", plugin_name="", cap=MAX_SKILLS_PER_SOURCE):
@@ -815,11 +1001,11 @@ def _scan_skills_in_dir(skills_dir, root, roots, agent_id, origin_kind="user", p
             warnings.append(f"跳过技能 {_logical_path(skill_file, roots)}（{status}）")
             continue
         text = raw.decode("utf-8-sig", errors="replace")
-        display_name, desc = _parse_skill_frontmatter(text, child.name)
+        display_name, desc, category, tags = _skill_fields(text, child.name)
         sha8 = hashlib.sha256(raw).hexdigest()[:8]
         index_bytes = len((display_name + " " + desc).encode("utf8"))
         found.append({
-            "dir": child.name,
+            "dir": child.name, "category": category, "tags": tags,
             "display_name": display_name,
             "description": desc,
             "agent": agent_id,
@@ -1065,7 +1251,7 @@ def _scan_agent_mcp(agent_id, roots, current_ids):
     return summaries, configs, skip_reasons, warnings, cfg_present
 
 
-def ecosystem_scan(home=None, codex_home=None, ag_cfg=None, ag_plugins=None, active_harness="codex", current_budget=None, current_server_ids=None):
+def ecosystem_scan(home=None, codex_home=None, ag_cfg=None, ag_plugins=None, active_harness="codex", current_budget=None, current_server_ids=None, skill_meta=None):
     """Read-only multi-agent ecosystem scan across Codex, Antigravity, Claude Code, DSH & ~/.agents."""
     roots = _resolve_roots(home=home, codex_home=codex_home, ag_cfg=ag_cfg, ag_plugins=ag_plugins)
     current_ids = set(current_server_ids or ())
@@ -1277,10 +1463,13 @@ def ecosystem_scan(home=None, codex_home=None, ag_cfg=None, ag_plugins=None, act
                 "name": key,
                 "display_name": s["display_name"],
                 "description": s["description"],
+                "category": "", "tags": [],
                 "sources": {},
                 "hashes": {},
             }
             grouped[key] = entry
+        entry["category"] = entry["category"] or s["category"]
+        entry["tags"].extend(s["tags"])
         # Prefer user-level skill over plugin duplicate within same agent
         prev_src = entry["sources"].get(s["agent"])
         if prev_src is None or (prev_src["origin"].startswith("plugin:") and s["origin"] == "user"):
@@ -1296,11 +1485,26 @@ def ecosystem_scan(home=None, codex_home=None, ag_cfg=None, ag_plugins=None, act
                 entry["description"] = s["description"]
 
     skills_matrix = []
+    counts = {}
     for key in sorted(grouped, key=lambda x: x.lower()):
         g = grouped[key]
         agent_list = [a for a in AGENT_ORDER if a in g["sources"]]
         distinct_hashes = set(g["hashes"].values())
+        plugins = sorted({v["origin"][7:] for v in g["sources"].values() if v["origin"].startswith("plugin:")})
+        auto = classify_skill(key, g["display_name"], g["description"], plugins, g["category"], g["tags"])
+        meta = (skill_meta or {}).get(key, {})
+        custom = meta.get("custom_category")
+        category = "custom:" + custom if custom else meta.get("category") or auto["category"]
+        counts[category] = counts.get(category, 0) + 1
         skills_matrix.append({
+            "auto_category": auto["category"], "auto_category_label": auto["label"],
+            "auto_tags": auto["tags"], "category_basis": auto["basis"], "meta": meta,
+            "effective_category": category, "effective_category_label": custom or SKILL_CATEGORIES[category],
+            "effective_category_source": "custom" if custom else "manual" if meta.get("category") else "auto",
+            "effective_tags": list(dict.fromkeys(meta.get("tags", []) + auto["tags"])),
+            "favorite": meta.get("favorite", False), "plugin_names": plugins,
+            "heavy": max(v["bytes"] for v in g["sources"].values()) >= 16384,
+            "single_source": len(agent_list) == 1,
             "name": g["name"],
             "display_name": g["display_name"],
             "description": g["description"],
@@ -1316,6 +1520,12 @@ def ecosystem_scan(home=None, codex_home=None, ag_cfg=None, ag_plugins=None, act
         "total_agents": len(agents_out),
         "total_mcp": len(all_mcp),
         "total_skills": len(all_skills),
+        "skills_favorites": sum(s["favorite"] for s in skills_matrix),
+        "skills_heavy": sum(s["heavy"] for s in skills_matrix),
+        "skills_single_source": sum(s["single_source"] for s in skills_matrix),
+        "skills_multi_source": sum(not s["single_source"] for s in skills_matrix),
+        "skills_customized": sum(bool(s["meta"]) for s in skills_matrix),
+        "skill_category_counts": counts,
         "unique_skills": len(skills_matrix),
         "drift_skills": sum(1 for s in skills_matrix if s["drift"]),
         "total_rules": len(all_rules),
@@ -1329,6 +1539,7 @@ def ecosystem_scan(home=None, codex_home=None, ag_cfg=None, ag_plugins=None, act
         "generated_at": int(time.time()),
         "active_harness": active_harness,
         "agents": agents_out,
+        "skill_categories": SKILL_CATEGORIES,
         "skills": skills_matrix,
         "rules": all_rules,
         "hooks": all_hooks,
@@ -1342,7 +1553,7 @@ def ecosystem_scan(home=None, codex_home=None, ag_cfg=None, ag_plugins=None, act
 def _find_skill_source_file(name, src_agent, roots):
     """Locate a non-symlink SKILL.md for `name` inside `src_agent` (user skills first, then plugin skills)."""
     src_root = roots[src_agent]
-    if not os.path.lexists(src_root) or src_root.is_symlink() or not src_root.is_dir():
+    if not os.path.lexists(src_root) or _is_link_or_junction(src_root) or not src_root.is_dir():
         return None, None
     direct = src_root / "skills" / name / "SKILL.md"
     if os.path.lexists(direct):
@@ -1370,6 +1581,11 @@ def sync_skill(name, src_agent, dst_agent, overwrite=False, home=None, codex_hom
         raise ValueError("Invalid overwrite flag")
 
     roots = _resolve_roots(home=home, codex_home=codex_home, ag_cfg=ag_cfg, ag_plugins=ag_plugins)
+    raw = _skill_bytes(name, src_agent, roots)
+    return _write_skill(name, src_agent, dst_agent, roots, raw, overwrite)
+
+
+def _skill_bytes(name, src_agent, roots):
     src_file, src_root = _find_skill_source_file(name, src_agent, roots)
     if src_file is None:
         raise ValueError("Source skill not found")
@@ -1377,6 +1593,10 @@ def sync_skill(name, src_agent, dst_agent, overwrite=False, home=None, codex_hom
     if status != "ok":
         raise ValueError(f"Source skill refused: {status}")
 
+    return raw
+
+
+def _write_skill(name, src_agent, dst_agent, roots, raw, overwrite):
     dst_root = roots[dst_agent]
     dst_skills = dst_root / "skills"
     dst_dir = dst_skills / name
@@ -1393,12 +1613,12 @@ def sync_skill(name, src_agent, dst_agent, overwrite=False, home=None, codex_hom
             "target": logical_dst,
             "message": f"目标根目录 {_logical_path(dst_root, roots)} 不存在，未自动创建。",
         }
-    if dst_root.is_symlink() or not dst_root.is_dir():
+    if _is_link_or_junction(dst_root) or not dst_root.is_dir():
         raise ValueError("Target agent root invalid or symlink")
 
     # Refuse any symlink along dst_skills / dst_dir / dst_file
     for node in (dst_skills, dst_dir, dst_file):
-        if os.path.lexists(node) and node.is_symlink():
+        if os.path.lexists(node) and _is_link_or_junction(node):
             raise ValueError("Symlink destination refused")
 
     if os.path.lexists(dst_file) and not overwrite:
@@ -1413,26 +1633,26 @@ def sync_skill(name, src_agent, dst_agent, overwrite=False, home=None, codex_hom
         }
 
     dst_skills.mkdir(exist_ok=True)
-    if dst_skills.is_symlink() or not dst_skills.resolve().is_relative_to(dst_root.resolve()):
+    if _is_link_or_junction(dst_skills) or not dst_skills.resolve().is_relative_to(dst_root.resolve()):
         raise ValueError("Target skills dir escaped root")
     dst_dir.mkdir(exist_ok=True)
-    if dst_dir.is_symlink() or not dst_dir.resolve().is_relative_to(dst_root.resolve()):
+    if _is_link_or_junction(dst_dir) or not dst_dir.resolve().is_relative_to(dst_root.resolve()):
         raise ValueError("Target skill dir escaped root")
-    if os.path.lexists(dst_file) and dst_file.is_symlink():
+    if os.path.lexists(dst_file) and _is_link_or_junction(dst_file):
         raise ValueError("Symlink destination refused")
 
-    with tempfile.NamedTemporaryFile(dir=dst_dir, delete=False) as tmp:
-        tmp.write(raw)
-        tmp_path = Path(tmp.name)
     try:
-        if os.path.lexists(dst_file) and dst_file.is_symlink():
-            raise ValueError("Symlink destination refused")
-        if not dst_dir.resolve().is_relative_to(dst_root.resolve()):
-            raise ValueError("Target escaped root")
-        os.replace(tmp_path, dst_file)
-    finally:
-        tmp_path.unlink(missing_ok=True)
-
+        _atomic_file(dst_file, raw, dst_root, overwrite)
+    except FileExistsError:
+        return {
+            "ok": False,
+            "status": "exists",
+            "name": name,
+            "from": src_agent,
+            "to": dst_agent,
+            "target": logical_dst,
+            "message": f"目标已存在同名技能 {logical_dst}（默认不覆盖）。",
+        }
     return {
         "ok": True,
         "status": "synced",
@@ -1443,6 +1663,59 @@ def sync_skill(name, src_agent, dst_agent, overwrite=False, home=None, codex_hom
         "bytes": len(raw),
         "sha256": hashlib.sha256(raw).hexdigest()[:8],
     }
+
+
+def sync_skill_batch(to_agent, items, overwrite=False, home=None, codex_home=None, ag_cfg=None, ag_plugins=None):
+    if overwrite is not False or to_agent not in AGENT_ORDER:
+        raise ValueError("Invalid target or overwrite")
+    if not isinstance(items, list) or not 1 <= len(items) <= 50:
+        raise ValueError("Expected 1–50 skills")
+    roots = _resolve_roots(home, codex_home, ag_cfg, ag_plugins)
+    root = roots[to_agent]
+    if _is_link_or_junction(root) or not root.is_dir():
+        raise ValueError("Invalid target root")
+    pending, synced, skipped, failed = [], [], [], []
+    seen, size = set(), 0
+    # Stage bounded source bytes before making any directories.
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {"name", "from"}:
+            raise ValueError("Invalid batch item")
+        name, src = item["name"], item["from"]
+        if not _is_safe_skill_name(name) or src not in AGENT_ORDER or src == to_agent:
+            raise ValueError("Invalid skill or source")
+        path = root / "skills" / name / "SKILL.md"
+        if path in seen:
+            skipped.append({"name": name, "status": "duplicate"})
+            continue
+        seen.add(path)
+        try:
+            if _has_symlink_segment(path, root):
+                raise ValueError("Unsafe destination")
+            existing, _ = _find_skill_source_file(name, to_agent, roots)
+            if existing is not None:
+                skipped.append({"name": name, "status": "exists"})
+                continue
+            raw = _skill_bytes(name, src, roots)
+        except (ValueError, OSError, RuntimeError):
+            failed.append({"name": name, "status": "unavailable"})
+            continue
+        size += len(raw)
+        if size > 8 * 1024 * 1024:
+            raise ValueError("Batch exceeds 8 MiB")
+        pending.append((name, src, raw))
+    for name, src, raw in pending:
+        try:
+            result = _write_skill(name, src, to_agent, roots, raw, False)
+            if result["ok"]:
+                synced.append(result)
+            elif result["status"] == "exists":
+                skipped.append(result)
+            else:
+                failed.append(result)
+        except (ValueError, OSError, RuntimeError):
+            failed.append({"name": name, "status": "write_failed"})
+    return {"ok": not failed, "status": "partial" if failed else "ok", "to": to_agent,
+            "total": len(items), "synced": synced, "skipped": skipped, "failed": failed, "limit": 50}
 
 
 def collect_external_configs(source, target_harness="codex", home=None, codex_home=None, ag_cfg=None, ag_plugins=None):
