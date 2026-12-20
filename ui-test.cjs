@@ -43,7 +43,10 @@ const matchMedia=q=>({matches:false,media:q,addEventListener(){},removeEventList
 const doc={
  documentElement:el('html'),
  activeElement:null,
- getElementById:k=>els[k]??=el(),
+ getElementById:k=>{
+  if(k==='ecoSkillQ')return els.skillsBody?.children[1]?.children[0]?.children[0]
+  return els[k]??=el()
+ },
  createElement:el,
  createElementNS:(ns,tag)=>el(tag),
  querySelectorAll(sel){
@@ -126,6 +129,15 @@ vm.runInNewContext(code,ctx)
 setImmediate(async()=>{
  assert.deepEqual(calls.slice(-2),['center_list','center_upgrade'])
  assert(!calls.includes('center_doctor'),'startup must not trigger ecosystem scan')
+ assert(page.includes('<title>MCP & Skills 集成管理工作台 · MCP 管理中心</title>'))
+ assert(page.includes('id="workspaceSwitch" class="ws-switch" role="tablist"'))
+ assert.deepEqual([...page.matchAll(/<dialog id="([^"]+)"/g)].map(m=>m[1]),['modal','info','palette','skillMetaDlg'])
+ assert(!page.includes('ecoClose'))
+ assert(!els.mcpWorkspace.hidden&&els.skillsWorkspace.hidden&&els.eco.hidden)
+ assert.equal(els.wsMcp.tabIndex,0)
+ assert.equal(els.wsSkills.tabIndex,-1)
+ assert(treeText(els.signalRail.children[0]).includes('Skills 尚未扫描'))
+ assert(treeText(els.signalRail.children[1]).includes('总账含 Rules + Skills 粗估'))
  const demo={title:'ROS MCP'}
  ctx.showInstall(demo,{pending:true,step:2,total:4,elapsed:12,detail:'当前文件下载',percent:43})
  assert.equal(els.installBar.value,1)
@@ -278,7 +290,7 @@ setImmediate(async()=>{
    const [r,g,b]=rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
    return .2126*r+.7152*g+.0722*b
  }
- for(const theme of [themes[0],themes[1]]){
+ for(const theme of themes){
    const rgb=key=>{
      const hex=theme[key].slice(1)
      return (hex.length===3?hex.replace(/./g,'$&$&'):hex).match(/../g).map(x=>parseInt(x,16))
@@ -565,7 +577,7 @@ setImmediate(async()=>{
  els.q.onkeydown({key:'Escape',preventDefault(){}})
  assert.equal(els.q.value,'')
 
- // v2.3.0 Multi-Agent Ecosystem Hub tests: Palette group placement, #eco 5 views, XSS text safety, modal confirmation, non-stacking
+ // Workspace navigation, cache, XSS text safety and single-layer dialogs
  // 1. Command Palette has 生态中枢 group strictly between 面板 and 偏好, zero RPC on open/filter
  const rpcBeforeEcoPal=calls.length
  dispatch('keydown',{key:'k',ctrlKey:true,preventDefault(){}})
@@ -577,44 +589,100 @@ setImmediate(async()=>{
  assert(palGroups.indexOf('生态中枢')<palGroups.indexOf('偏好'))
  els.palette.close()
 
- // 2. Open #eco via #ecoBtn -> calls center_doctor(ecosystem), renders 5 views with pure textContent (zero innerHTML)
+ // 2. Open #eco via #ecoBtn -> calls center_doctor(ecosystem), renders 4 views with pure textContent (zero innerHTML)
  function walk(node,fn){fn(node);for(const c of node.children||[])walk(c,fn)}
  function treeText(node){let out='';walk(node,n=>{if(n.textContent)out+=' '+n.textContent});return out}
+ const keyTab=key=>els.workspaceSwitch.onkeydown({key})
+ const scans=()=>calls.filter(x=>x==='center_doctor').length
+ const beforeScan=scans()
+ for(const label of ['MCP 服务','Skills 技能','多 Agent 生态']){
+  assert(ctx.buildPaletteItems('').some(([,items])=>items.some(item=>item.title==='切换到「'+label+'」')))
+ }
+ vm.runInNewContext('busy=true',ctx)
+ keyTab('ArrowRight')
+ assert(!els.skillsWorkspace.hidden&&els.mcpWorkspace.hidden&&els.eco.hidden)
+ assert.equal(els.wsSkills.tabIndex,0)
+ assert.equal(doc.activeElement,els.wsSkills)
+ assert.equal(scans(),beforeScan)
+ keyTab('End')
+ assert(!els.eco.hidden&&els.skillsWorkspace.hidden)
+ assert(vm.runInNewContext('ecoWanted',ctx))
+ vm.runInNewContext('busy=false;render()',ctx)
+ keyTab('ArrowLeft');keyTab('Home')
+ assert(!els.mcpWorkspace.hidden)
  els.ecoBtn.onclick()
  await new Promise(setImmediate)
- assert.equal(els.eco.open,true)
+ assert.equal(scans(),beforeScan+1)
+ assert(!els.eco.hidden&&els.mcpWorkspace.hidden)
+ assert(els.summary.textContent.includes('Skills 唯一 1（漂移 1）'))
+ assert(treeText(els.signalRail.children[0]).includes('Skills 唯一 1 · 漂移 1'))
+ assert(treeText(els.signalRail.children[2]).includes('技能漂移 1'))
+ assert.equal(els.signalRail.children.length,3)
  assert.equal(called,'center_doctor')
- assert.equal(els.ecoTabs.children.length,5)
+ assert.equal(els.ecoTabs.children.length,4)
+ assert.deepEqual(els.ecoTabs.children.map(b=>b.textContent),['概览','规则与 Hooks','上下文总账','MCP 互通'])
+ assert.equal(els.ecoBody.children[0].children.length,4)
+ assert.equal(els.ecoBody.children[1].children.length,5)
  assert.equal(els.ecoTabs.children[0].ariaSelected,'true')
  // View 1: Overview (5 agents + privacy note + XSS probe kept as plain textContent)
  const ovText=treeText(els.ecoBody)
  assert(ovText.includes('Claude Code')&&ovText.includes('DeepSeek Harness')&&ovText.includes('~/.claude/settings.json'))
  assert(ovText.includes(xssProbe))
  walk(els.ecoBody,n=>assert.equal(n.innerHTML,undefined,'ecoBody must never use innerHTML'))
- // Dialog non-stacking while #eco is open: Ctrl+K ignored, '/' does not hijack #q
- dispatch('keydown',{key:'k',ctrlKey:true,preventDefault(){}})
- assert.equal(els.palette.open,false)
+ // Inline ecosystem supports the palette and does not focus hidden MCP search.
+ const cached=calls.length
+ dispatch('keydown',{key:'k',ctrlKey:true})
+ assert(els.palette.open)
+ dispatch('keydown',{key:'k',ctrlKey:true})
+ assert(els.palette.open)
  els.q.focused=false
- dispatch('keydown',{key:'/',target:{tagName:'BODY'},preventDefault(){}})
- assert.equal(els.q.focused,false)
-
- // View 2: Skills Hub (drift + confirm modal: cancel = 0 RPC, confirm = skill-sync RPC)
- els.ecoTabs.children[1].onclick()
- assert.equal(els.ecoTabs.children[1].ariaSelected,'true')
- const skText=treeText(els.ecoBody)
+ dispatch('keydown',{key:'/'})
+ assert(!els.q.focused)
+ els.paletteQ.value='pcb-check';els.paletteQ.oninput()
+ assert(treeText(els.paletteList).includes('Skills 技能'))
+ els.paletteQ.onkeydown({key:'Enter',preventDefault(){}})
+ assert(!els.skillsWorkspace.hidden&&els.info.open&&!els.palette.open)
+ assert(treeText(els.body).includes('pcb-check'))
+ els.info.close()
+ const railGo=i=>els.signalRail.children[i].children.at(-1).children[1].onclick()
+ railGo(1);assert(!els.eco.hidden&&els.ecoTabs.children[2].ariaSelected==='true')
+ dispatch('keydown',{key:'/'})
+ assert(!els.q.focused)
+ railGo(2);assert.equal(vm.runInNewContext('skillView.filters.status',ctx),'drift')
+ vm.runInNewContext('skillView.filters={}',ctx)
+ els.wsMcp.onclick();railGo(0)
+ assert.equal(calls.length,cached)
+ assert.equal(els.wsSkills.getAttribute('aria-selected'),'true')
+ assert.equal(els.skillsBody.children[0].children.length,5)
+ const skillGrid=els.skillsBody.children[2].children[1]
+ assert.equal(skillGrid.className,'skill-grid')
+ assert.equal(skillGrid.children[0].children.find(n=>n.className==='skill-matrix').children.length,5)
+ assert.equal(skillGrid.children[0].children[0].children[0].children[0].tagName,'SVG')
+ assert(page.includes('minmax(min(100%,340px),1fr)')&&page.includes('minmax(min(100%,300px),1fr)'))
+ assert(page.includes('content-visibility:auto')&&page.includes('.skill-tools{position:sticky'))
+ dispatch('keydown',{key:'/'})
+ assert.equal(doc.activeElement,doc.getElementById('ecoSkillQ'))
+ await els.skillsRefresh.onclick();await els.ecoRefresh.onclick()
+ assert.equal(scans(),beforeScan+3)
+ // Skills confirmation and sync
+ const skText=treeText(els.skillsBody)
  assert(skText.includes('PCB Check')&&skText.includes('存在漂移')&&skText.includes('1111aaaa'))
  assert(skText.includes(xssProbe))
- walk(els.ecoBody,n=>assert.equal(n.innerHTML,undefined))
+ walk(els.skillsBody,n=>assert.equal(n.innerHTML,undefined))
  let syncBtn=null
- walk(els.ecoBody,n=>{if(n.textContent==='同步 SKILL.md')syncBtn=n})
+ walk(els.skillsBody,n=>{if(n.textContent==='同步 SKILL.md')syncBtn=n})
  assert(syncBtn)
  const migratesBeforeCancel=ecoMigrates.length
  syncBtn.onclick()
  assert.equal(els.modal.open,true)
+ const focusBeforeModal=doc.activeElement
+ dispatch('keydown',{key:'k',ctrlKey:true})
+ dispatch('keydown',{key:'/'})
+ assert(!els.palette.open&&doc.activeElement===focusBeforeModal)
  assert(els.detail.textContent.includes('~/.codex/skills/pcb-check/SKILL.md'))
- // Escape while #modal is open on top of #eco must NOT close #eco
+ // Escape while #modal is open on top of Skills must preserve the workspace
  dispatch('keydown',{key:'Escape',preventDefault(){}})
- assert.equal(els.eco.open,true)
+ assert.equal(!els.skillsWorkspace.hidden,true)
  els.cancel.onclick()
  assert.equal(els.modal.open,false)
  assert.equal(ecoMigrates.length,migratesBeforeCancel)
@@ -630,7 +698,7 @@ setImmediate(async()=>{
  // Workbench uses legacy rows and enriched plugin rows together.
  {
   const tick=()=>new Promise(setImmediate)
-  const nodes=pred=>{const out=[];walk(els.ecoBody,n=>{if(pred(n))out.push(n)});return out}
+  const nodes=pred=>{const out=[];walk(els.skillsBody,n=>{if(pred(n))out.push(n)});return out}
   const find=pred=>{const n=nodes(pred)[0];assert(n,String(pred));return n}
   const click=text=>find(n=>n.textContent===text&&n.tagName==='BUTTON').onclick()
   const byId=id=>find(n=>n.id===id)
@@ -649,7 +717,7 @@ setImmediate(async()=>{
   q.value='charts alpha';q.oninput({isComposing:true});assert.equal(cards().length,2)
   q.oncompositionend();assert.equal(cards().length,1)
   q.onkeydown({key:'Escape',keyCode:229});assert(q.value)
-  q.onkeydown({key:'Escape'});assert.equal(q.value,'');assert(els.eco.open)
+  q.onkeydown({key:'Escape'});assert.equal(q.value,'');assert(!els.skillsWorkspace.hidden)
   click('插件附带 1');click('重载 1')
   assert(treeText(byId('ecoSkillSummary')).includes('1 / 2'))
   click('Claude Code 0');assert.equal(cards().length,0)
@@ -664,10 +732,10 @@ setImmediate(async()=>{
   tag.value='abc';tag.onchange();assert.equal(cards().length,1)
   const prior=calls.length
   click('详情');assert(els.info.open&&treeText(els.body).includes('tags +16')&&treeText(els.body).includes(xssProbe))
-  dispatch('keydown',{key:'Escape'});assert(els.eco.open);els.info.close()
+  dispatch('keydown',{key:'Escape'});assert(!els.skillsWorkspace.hidden);els.info.close()
   click('分类与标签')
   for(const key of ['Escape','/','k'])dispatch('keydown',{key,ctrlKey:key==='k'})
-  assert(els.eco.open&&!els.palette.open&&!els.q.focused)
+  assert(!els.skillsWorkspace.hidden&&!els.palette.open&&!els.q.focused)
   for(const bad of ['x/y','x\\y','x:y','x<y','x>y','a\tb','a'.repeat(21),Array(9).fill('a').join(',')]){
    els.skillTags.value=bad;els.skillSave.onclick();assert(els.skillError.textContent)
   }
@@ -677,8 +745,8 @@ setImmediate(async()=>{
   els.skillAuto.onclick();els.skillCustom.value='常用';els.skillTags.value='one,two'
   els.skillSave.onclick();els.skillSave.onclick();await tick()
   assert.equal(calls.length,prior+1);assert(!els.skillMetaDlg.open)
-  assert(treeText(els.ecoBody).includes('常用'))
-  click('☆ 收藏');await tick();assert(treeText(els.ecoBody).includes('★ 已收藏'))
+  assert(treeText(els.skillsBody).includes('常用'))
+  click('☆ 收藏');await tick();assert(treeText(els.skillsBody).includes('★ 已收藏'))
   click('重置筛选');click('按功能')
   const batch=()=>click('批量补齐当前筛选结果')
   batch();assert(!els.modal.open&&els.ecoStatus.textContent.includes('没有缺失'))
@@ -701,18 +769,19 @@ setImmediate(async()=>{
   console.log('Skills: IME, facets, groups, sorting, details, metadata, batch, XSS OK')
  }
 
+ els.wsEco.onclick()
  // View 3: Rules & Hooks
- els.ecoTabs.children[2].onclick()
+ els.ecoTabs.children[1].onclick()
  const ruText=treeText(els.ecoBody)
  assert(ruText.includes('AGENTS.md')&&ruText.includes('CLAUDE.md')&&ruText.includes('隐私跳过')&&ruText.includes('PreToolUse: 2'))
 
  // View 4: Context Ledger
- els.ecoTabs.children[3].onclick()
+ els.ecoTabs.children[2].onclick()
  const leText=treeText(els.ecoBody)
  assert(leText.includes('部分合计')&&leText.includes('MCP 未测')&&leText.includes('MCP 实测 ~200 tok'))
 
  // View 5: MCP Interop (import-external confirm modal + export-external template)
- els.ecoTabs.children[4].onclick()
+ els.ecoTabs.children[3].onclick()
  const mcpText=treeText(els.ecoBody)
  assert(mcpText.includes('claude_safe')&&mcpText.includes('参数疑似含密钥不可导入'))
  const checkboxes=[]
@@ -748,12 +817,12 @@ setImmediate(async()=>{
  assert(treeText(els.ecoBody).includes('<SET_VALUE>'))
  walk(els.ecoBody,n=>assert.equal(n.innerHTML,undefined))
 
- // Escape closes #eco cleanly when #modal is closed
+ // Escape leaves the active workspace unchanged
  dispatch('keydown',{key:'Escape',preventDefault(){}})
- assert.equal(els.eco.open,false)
+ assert(!els.eco.hidden&&els.skillsWorkspace.hidden&&els.mcpWorkspace.hidden)
 
  // Static CSS vh fallback check before dvh
- assert(page.includes('height:min(88vh,900px);height:min(88dvh,900px)'))
+ assert(page.includes('max-height:min(88vh,900px);max-height:min(88dvh,900px)'))
  assert(page.includes('height:100vh;height:100dvh'))
 
  console.log('UI mock: tabs, search, confirmation, bridge, ranking, details, manual, npm, palette, rail, theme/density, drawer/toast, statline, ecosystem OK')

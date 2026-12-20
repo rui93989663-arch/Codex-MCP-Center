@@ -1,6 +1,7 @@
 <!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0c1117">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#eef2f6">
+<title>MCP & Skills 集成管理工作台 · MCP 管理中心</title>
 <style>
 :root{
  color-scheme:dark;
@@ -321,14 +322,11 @@ dialog :focus-visible{outline-offset:1px}
 .pal-foot{display:flex;align-items:center;justify-content:flex-start;gap:var(--s4);padding:8px var(--s4);border-top:1px solid var(--line);background:var(--surface-2);font-size:var(--fs-xs);color:var(--ink-3)}
 .pal-foot span{display:inline-flex;align-items:center;gap:4px}
 
-.eco{width:min(1120px,calc(100vw - 20px));max-width:calc(100vw - 20px);height:min(88vh,900px);height:min(88dvh,900px);max-height:92vh;max-height:92dvh;padding:0;overflow:hidden;display:flex;flex-direction:column}
-.eco:not([open]){display:none}
 .eco-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;padding:12px var(--s5);background:var(--surface);border-bottom:1px solid var(--line)}
 .eco-bar-title{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
 .eco-bar-title b{font-size:var(--fs-lg)}
 .eco-bar-acts{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
 #ecoMeta{font-size:var(--fs-xs);color:var(--ink-3);font-family:var(--font-mono)}
-#ecoClose{min-height:28px;width:30px;padding:0;color:var(--ink-2)}
 .eco-tabs{display:flex;align-items:center;gap:var(--s1);flex-wrap:wrap;padding:8px var(--s5);background:var(--surface-2);border-bottom:1px solid var(--line)}
 .eco-tabs button{padding:5px 11px;min-height:30px;border-color:transparent;background:transparent;color:var(--ink-2)}
 .eco-tabs button.sel{color:var(--ink);font-weight:600;background:var(--surface);border-color:var(--line-strong);box-shadow:inset 0 -2px var(--accent),var(--edge-hi)}
@@ -358,7 +356,7 @@ dialog :focus-visible{outline-offset:1px}
 .eco-sync{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
 .eco-sync select{min-height:30px;padding:3px 8px;font-size:var(--fs-xs)}
 .eco-sync button{min-height:30px;padding:3px 10px;font-size:var(--fs-xs)}
-.eco-stack{display:flex;height:8px;border-radius:var(--r-pill);overflow:hidden;background:var(--surface-3);border:1px solid var(--line)}
+.eco-stack{display:flex;height:10px;border-radius:var(--r-pill);overflow:hidden;background:var(--surface-3);border:1px solid var(--line)}
 .eco-seg-rules{background:var(--accent-2);height:100%}
 .eco-seg-skills{background:var(--accent);height:100%}
 .eco-seg-mcp{background:var(--ok);height:100%}
@@ -368,7 +366,6 @@ dialog :focus-visible{outline-offset:1px}
 .eco-check input{flex:none;margin:3px 0 0;min-height:0;min-width:0;accent-color:var(--accent)}
 .eco-check-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
 @media (max-width:640px){
- .eco{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;border-radius:0;border:none}
  .eco-bar,.eco-tabs,#ecoStatus,.eco-body{padding-inline:var(--s3)}
 }
 
@@ -386,7 +383,6 @@ dialog :focus-visible{outline-offset:1px}
  .row.scenes,#tabs{gap:var(--s2)}
 }
 #grid>.empty{grid-column:1/-1;border:1px dashed var(--line-strong);border-radius:var(--r-card);padding:28px var(--s5);text-align:center;margin:0;background:var(--surface)}
-.eco-skill{content-visibility:auto;contain-intrinsic-size:auto 230px}
 #eco,#skillMetaDlg,#detail,#body{overflow-wrap:anywhere}
 #ecoSkillResults [hidden]{display:none}
 #ecoSkillResults :is(.row,.rail-pill,button,select,strong),.skill-tools :is(input,select,button),#skillMetaDlg label{min-width:0;max-width:100%;white-space:normal}
@@ -394,12 +390,64 @@ dialog :focus-visible{outline-offset:1px}
 .skill-tools .row,.eco-skill .row{flex-wrap:wrap;gap:4px}
 .skill-tools .row button{padding:3px 8px;min-height:28px;font-size:var(--fs-xs);border-radius:var(--r-pill)}
 .skill-tools .row small{min-width:3em}
-.skill-group{justify-content:flex-start;background:var(--surface-2);color:var(--ink);font-weight:600}
 #ecoSkillSummary{margin-left:auto}
 #skillMetaDlg label{display:block;margin-block:var(--s3)}
 #skillMetaDlg :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;margin-top:4px;color:var(--ink);background:var(--surface-2);padding:8px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);font:inherit}
 #skillMetaDlg footer{flex-wrap:wrap}
 #detail{max-height:55vh;overflow:auto}
+.brand-sub{display:block;margin-top:6px}
+.ws-switch{margin-top:var(--s3);display:grid;grid-template-columns:1fr 1fr 1.2fr;padding:4px;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card)}
+.ws-switch button{background:transparent;border-color:transparent;color:var(--ink-2);font-weight:600;min-height:38px;padding-inline:2px}
+.ws-switch [aria-selected=true]{color:var(--on-accent);background:var(--accent-fill);box-shadow:var(--edge-hi)}
+.ws-head,.rail-link{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.ws-head{margin:var(--s4) 0 var(--s3)}
+.ws-head h2{font-size:var(--fs-lg)}
+.rail-link{margin-top:auto;color:var(--ink-2);font-size:var(--fs-xs)}
+#eco{border:1px solid var(--line);border-radius:var(--r-card);overflow:clip}
+#ecoStatus,#skillsWorkspace,#eco .rail-pill{overflow-wrap:anywhere;white-space:normal}
+.skill-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.skill-kpis strong{color:var(--accent)}
+.skill-tools{gap:6px}
+.skill-tools .row:first-child{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.skill-grid{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+[data-density="compact"] .skill-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.skill-group{text-align:left;margin-top:var(--s2);padding:8px 12px;font-weight:600}
+.eco-skill{content-visibility:auto;gap:9px;padding:var(--s4);contain-intrinsic-size:auto 380px;box-shadow:var(--edge-hi)}
+.skill-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:start}
+.skill-tools .row .ghost{color:var(--ink-2)}
+.skill-tools .row .sel{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+.skill-head strong{font-size:var(--fs-md)}
+.skill-head button{padding:3px 6px;font-size:var(--fs-xs)}
+.skill-icon{display:grid;place-items:center;width:36px;height:36px;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-ctl)}
+.skill-matrix{margin-top:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.skill-matrix span{padding:4px 7px;border-radius:var(--r-sm)}
+.eco-skill .eco-sync{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+.eco-skill .eco-sync button{grid-column:1/-1}
+#skillFav{min-height:0;vertical-align:middle}
+@media(min-width:1520px){
+ .eco-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+.skill-actions{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+.skill-actions button{font-size:var(--fs-xs)}
+#skillMetaDlg{max-height:min(88vh,900px);max-height:min(88dvh,900px);overflow:auto}
+@media(min-width:900px){
+ .eco-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+}
+@media(min-width:640px){
+ .skill-tools{position:sticky;top:0;z-index:3;max-height:48vh;max-height:48dvh;overflow:auto}
+ #ecoSkillResults button{scroll-margin-top:49vh}
+}
+@media(max-width:640px){
+ .skill-grid,[data-density="compact"] .skill-grid{grid-template-columns:minmax(0,1fr)}
+ .skill-kpis,.eco-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .skill-kpis>:last-child{grid-column:1/-1}
+ .ws-switch button{font-size:var(--fs-xs)}
+}
+@media(pointer:coarse){
+ button,input:not([type=checkbox]),select,textarea,.eco-check{min-width:44px!important;min-height:44px!important}
+ .eco-sync select{min-width:0!important}
+ input[type=checkbox]{width:20px;height:20px;min-width:20px!important;min-height:20px!important}
+}
 </style>
 <main><a class="skip" href="#grid">跳到服务列表</a>
 <header>
@@ -407,8 +455,9 @@ dialog :focus-visible{outline-offset:1px}
  <div class="brand-wrap">
   <div class="brand-line">
    <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"><path stroke="var(--accent)" d="M73 29 51 16 21 33V67L51 84 73 71"/><path stroke="var(--accent-2)" d="M38 40 52 50 38 60M54 50H78"/><circle cx="79" cy="50" r="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="6"/></svg></span>
-   <h1>MCP 管理中心 <small class="ver">v__VERSION__</small></h1>
+   <h1>MCP &amp; Skills 中枢 <small class="ver">v__VERSION__</small></h1>
   </div>
+  <small class="brand-sub">多 Agent 能力管理台 · Codex / Antigravity / Claude Code / DSH</small>
   <small id="summary"></small>
  </div>
  <div class="head-util">
@@ -422,7 +471,14 @@ dialog :focus-visible{outline-offset:1px}
  <div class="row head-actions"><button id="updates">版本更新</button><button id="undo">撤销上次更改</button><button id="reload">↻ 刷新</button></div>
 </div>
 </header>
+<div id="workspaceSwitch" class="ws-switch" role="tablist" aria-label="主工作区">
+ <button id="wsMcp" role="tab" aria-controls="mcpWorkspace" aria-selected="true">MCP 服务</button>
+ <button id="wsSkills" role="tab" aria-controls="skillsWorkspace" aria-selected="false" tabindex="-1">Skills 技能</button>
+ <button id="wsEco" role="tab" aria-controls="eco" aria-selected="false" tabindex="-1">多 Agent 生态</button>
+</div>
 <section id="signalRail" class="rail" aria-label="运行遥测"></section>
+<div id="ecoStatus" role="status"></div>
+<section id="mcpWorkspace" role="tabpanel" aria-labelledby="wsMcp">
 <nav><div id="tabs" class="row"></div><button id="profiles">项目组合</button><button id="repo" class="primary">从 GitHub 添加</button>
 <label class="search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><input name="q" autocomplete="off" type="search" id="q" placeholder="搜索名称、功能、仓库或服务 ID…" aria-label="搜索 MCP"><kbd class="search-kbd" aria-hidden="true">/</kbd></label></nav>
 <div class="row toolbar"><button id="community">社区目录与投稿</button><button id="migrateBtn">Antigravity 迁移</button><select id="kind" aria-label="部署类型"><option value="">全部部署方式</option><option value="auto">支持一键添加</option><option>Python</option><option>GitHub 源码</option><option>远程 HTTPS</option><option>npm</option><option>社区投稿</option></select><div id="densitySwitch" class="seg" role="group" aria-label="显示密度"></div><small id="count"></small></div>
@@ -433,11 +489,17 @@ dialog :focus-visible{outline-offset:1px}
 <footer><span id="installPhase" role="status"></span><small id="installDetail"></small><button class="ghost" id="dismiss">收起</button></footer>
 </section>
 <section id="bench" hidden aria-label="工程工作台"></section>
-<div id="grid" tabindex="-1"></div></main>
+<div id="grid" tabindex="-1"></div>
+</section>
+<section id="skillsWorkspace" role="tabpanel" aria-labelledby="wsSkills" hidden>
+ <div class="ws-head"><h2>Skills 技能</h2><button id="skillsRefresh">↻ 重新扫描</button></div>
+ <div id="skillsBody"></div>
+</section>
+<section id="eco" role="tabpanel" aria-labelledby="wsEco" hidden aria-label="Agent 生态中枢"><div class="eco-bar"><div class="eco-bar-title"><b>Agent 生态中枢</b><span id="ecoMeta">多 Agent 只读扫描与安全互通</span></div><div class="eco-bar-acts"><button id="ecoRefresh">↻ 重新扫描</button></div></div><div id="ecoTabs" class="eco-tabs" role="tablist" aria-label="生态中枢视图"></div><div id="ecoBody" class="eco-body"></div></section>
+</main>
 <dialog id="modal" aria-labelledby="heading" aria-describedby="detail"><b id="heading"></b><p id="detail"></p><footer><button id="cancel" class="ghost">取消</button><button class="primary" id="yes">确认</button></footer></dialog>
 <dialog id="info" aria-label="服务详情"><div class="sheet-bar"><span class="sheet-title" id="infoTitle">详情</span><button id="infoClose" class="ghost" aria-label="关闭面板">✕</button></div><div id="body"></div></dialog>
-<dialog id="palette" class="palette" aria-label="指令台"><div class="pal-head"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><input id="paletteQ" type="search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" aria-label="搜索指令或服务" placeholder="搜索服务、视图、场景、面板或设置…"><kbd>Esc</kbd></div><div id="paletteList" class="pal-list" role="listbox" aria-label="指令结果"></div><footer class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></footer></dialog>
-<dialog id="eco" class="eco" aria-label="Agent 生态中枢"><div class="eco-bar"><div class="eco-bar-title"><b>Agent 生态中枢</b><span id="ecoMeta">多 Agent 只读扫描与安全互通</span></div><div class="eco-bar-acts"><button id="ecoRefresh">↻ 重新扫描</button><button id="ecoClose" class="ghost" aria-label="关闭生态中枢">✕</button></div></div><div id="ecoTabs" class="eco-tabs" role="tablist" aria-label="生态中枢视图"></div><div id="ecoStatus" role="status"></div><div id="ecoBody" class="eco-body"></div></dialog>
+<dialog id="palette" class="palette" aria-label="指令台"><div class="pal-head"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg><input id="paletteQ" type="search" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list" aria-label="搜索指令或服务" placeholder="搜索服务、Skills、视图、场景、面板或设置…"><kbd>Esc</kbd></div><div id="paletteList" class="pal-list" role="listbox" aria-label="指令结果"></div><footer class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></footer></dialog>
 <dialog id="skillMetaDlg" aria-labelledby="skillHeading">
  <b id="skillHeading"></b>
  <label>功能分类<select id="skillCategory"></select></label>
@@ -1204,6 +1266,8 @@ function renderRail(){
  const isAG=data.harness==='antigravity'
  const userCount=installed.filter(r=>r.origin==='用户配置').length
  const pluginCount=installed.filter(r=>r.origin==='客户端 / 插件').length
+ const stats=ecoData?.summary,drift=stats?.drift_skills||0
+ $('summary').textContent='['+(isAG?'Antigravity':'Codex')+'] 已安装 '+installed.length+' · 已启用 '+installed.filter(r=>r.active).length+' · 用户配置 '+installed.filter(r=>r.origin==='用户配置').length+' · 客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)+' · 工具声明'+budgetText()+(stats?' · Skills 唯一 '+stats.unique_skills+'（漂移 '+drift+'）':'')
  // Cell 1: Host & scale
  const c1=put(rail,'div','','rail-cell')
  const h1=put(c1,'div','','rail-head')
@@ -1266,6 +1330,17 @@ function renderRail(){
   put(c3,'div',spike?'配置项正常 · 近期声明开销激增 Δ +'+spike+'%':'配置检查正常 · 未发现异常项','rail-val')
  }
  put(c3,'div','基于本地配置，不代表服务连接成功','rail-sub')
+ function link(cell,text,label,go){
+  const row=put(cell,'div','','rail-link')
+  put(row,'span',text)
+  btn(row,label,go,'ghost rail-act')
+ }
+ link(c1,stats?'Skills 唯一 '+stats.unique_skills+' · 漂移 '+drift:'Skills 尚未扫描','查看 Skills',()=>switchWorkspace('skills'))
+ link(c2,'总账含 Rules + Skills 粗估','查看总账',()=>openEco('ledger'))
+ if(drift)link(c3,'技能漂移 '+drift,'查看漂移',()=>{
+  skillView.filters={status:'drift'};skillView.q='';skillView.closed.clear()
+  switchWorkspace('skills')
+ })
 }
 let palItems=[],palIndex=0
 function fuzzyScore(q,primary,secondary=''){
@@ -1296,12 +1371,14 @@ function buildPaletteItems(raw){
   }))
  if(srv.length)groups.push(['直达服务',srv])
  const viewAll=[
+  ...workspaces.map(([key,,,label])=>({title:'切换到「'+label+'」',sub:'主工作区',tag:'导航',run:()=>switchWorkspace(key)})),
   ...['已安装','精选市场','全部服务','我的收藏'].map(k=>({group:'视图',title:'切换到「'+k+'」',sub:'标签视图',tag:'视图',run:()=>{if(tab==='工程工作台')resetFilters();tab=k;cat='全部';render()}})),
   {group:'视图',title:'切换到「工程工作台」',sub:'场景与体检工作台',tag:'视图',run:()=>{tab='工程工作台';resetFilters();render()}},
   ...Object.keys(workflows).map(k=>({group:'视图',title:'场景：'+k,sub:'工程工作台场景',tag:'场景',run:()=>{tab='工程工作台';scene=k;recognition='';resetFilters();render()}})),
   {group:'视图',title:'聚焦搜索框',sub:'快捷键 /',tag:'导航',run:()=>{$('q').focus?.();$('q').select?.()}}
  ].filter(x=>fuzzyScore(q,x.title+' '+x.sub+' '+x.tag)>0)
- if(viewAll.length)groups.push(['视图与场景',viewAll])
+ if(viewAll.length)groups.push(['视图与场景',viewAll.map(item=>item.group==='视图'
+  ?{...item,run:()=>{switchWorkspace('mcp');item.run()}}:item)])
  const guardReason=!ready?'未连接':busy?'任务执行中':''
  const panelAll=[
   {title:'变更与报告',sub:'配置时间线、趋势与 Markdown 报告',needReady:true,run:reports},
@@ -1325,6 +1402,14 @@ function buildPaletteItems(raw){
  ].map(x=>({group:'生态中枢',title:x.title,sub:x.sub,disabled:!!guardReason,tag:guardReason||'生态',run:()=>openEco(x.tab)}))
   .filter(x=>fuzzyScore(q,x.title+' '+x.sub)>0)
  if(ecoAll.length)groups.push(['生态中枢',ecoAll])
+ if(q&&ecoData){
+  const hits=(ecoData.skills||[]).map(normalizeSkill)
+   .filter(sk=>q.split(/\s+/).every(word=>sk.search.includes(word)))
+   .sort((a,b)=>Number(b.name===q)-Number(a.name===q))
+   .slice(0,8).map(sk=>({title:sk.display_name||sk.name,sub:sk.name+' · '+sk.label,tag:'Skills',
+    run:()=>{switchWorkspace('skills');skillDetails(sk)}}))
+  if(hits.length)groups.push(['Skills 技能',hits])
+ }
  const prefAll=[
   {title:'外观主题：跟随系统',sub:'theme system',tag:themePref==='system'?'当前':'主题',run:()=>applyTheme('system',true)},
   {title:'外观主题：浅色',sub:'theme light',tag:themePref==='light'?'当前':'主题',run:()=>applyTheme('light',true)},
@@ -1386,7 +1471,7 @@ function syncPaletteActive(){
  }
 }
 function openPalette(){
- if($('modal').open||$('info').open||$('eco')?.open)return
+ if(dialogOpen())return
  const pal=$('palette'),input=$('paletteQ');if(!pal||!input)return
  input.value='';palIndex=0
  renderPalette()
@@ -1394,7 +1479,7 @@ function openPalette(){
  input.focus?.()
 }
 function closePalette(){const pal=$('palette');if(pal?.open)pal.close()}
-const ECO_TABS=[['overview','概览'],['skills','技能'],['rules','规则与 Hooks'],['ledger','上下文总账'],['mcp','MCP 互通']]
+const ECO_TABS=[['overview','概览'],['rules','规则与 Hooks'],['ledger','上下文总账'],['mcp','MCP 互通']]
 const ECO_NAMES={codex:'Codex',antigravity:'Antigravity',claude:'Claude Code',dsh:'DeepSeek Harness',agents:'共享 ~/.agents'}
 const ECO_ROOTS={codex:'~/.codex',antigravity:'~/.gemini/config',claude:'~/.claude',dsh:'~/.dsh',agents:'~/.agents'}
 let ecoTab='overview',ecoData=null,ecoLoading=false,ecoMcpSource='claude',ecoExportText='',ecoExportMeta=''
@@ -1416,13 +1501,40 @@ function renderEcoTabs(){
   b.ariaSelected=String(ecoTab===key)
  }
 }
+let workspace='mcp',ecoWanted=false
+const workspaces=[
+ ['mcp','wsMcp','mcpWorkspace','MCP 服务'],
+ ['skills','wsSkills','skillsWorkspace','Skills 技能'],
+ ['eco','wsEco','eco','多 Agent 生态']
+]
+function switchWorkspace(next){
+ workspace=next
+ for(const [key,id,panel] of workspaces){
+  const active=key===next
+  $(panel).hidden=!active
+  $(id).tabIndex=active?0:-1
+  $(id).setAttribute('aria-selected',String(active))
+ }
+ if(next==='mcp')return
+ if(!ecoData&&!ecoLoading)refreshEco()
+ renderEco()
+}
+function scanControls(){
+ for(const id of ['ecoRefresh','skillsRefresh'])$(id).disabled=!ready||busy||ecoLoading
+ for(const button of document.querySelectorAll('[data-eco-action]'))button.disabled=!ready||busy||ecoLoading
+ if(ecoWanted&&ready&&!busy&&!ecoLoading)refreshEco()
+}
 async function refreshEco(keepStatus=false){
- if(!ready||busy||ecoLoading)return
+ if(ecoLoading)return
+ if(!ready||busy){ecoWanted=true;return}
+ ecoWanted=false
  ecoLoading=true
- if($('ecoRefresh'))$('ecoRefresh').disabled=true
+ scanControls()
  if(!keepStatus)setEcoStatus('正在只读扫描本机多 Agent 白名单配置…')
  try{
+  const host=data.harness
   const v=await rpc('tools/call',{name:'center_doctor',arguments:{key:'ecosystem'}})
+  if(host!==data.harness)return
   if(v.isError)throw Error()
   ecoData=v.structuredContent||JSON.parse(v.content[0].text)
   const s=ecoData.summary||{}
@@ -1432,31 +1544,30 @@ async function refreshEco(keepStatus=false){
   setEcoStatus('扫描失败，请刷新或检查本地目录权限。')
  }finally{
   ecoLoading=false
-  if($('ecoRefresh'))$('ecoRefresh').disabled=!ready||busy
+  scanControls()
+  renderRail()
   renderEco()
  }
 }
 function openEco(initialTab='overview'){
- if(!ready||busy||$('modal').open||$('info').open||$('palette').open)return
- const dlg=$('eco');if(!dlg)return
- ecoTab=ECO_TABS.some(([k])=>k===initialTab)?initialTab:'overview'
- renderEcoTabs()
- renderEco()
- dlg.showModal()
- refreshEco()
+ if(initialTab==='skills')return switchWorkspace('skills')
+ ecoTab=initialTab
+ switchWorkspace('eco')
 }
-function closeEco(){const dlg=$('eco');if(dlg?.open)dlg.close()}
 function renderEco(){
- renderEcoTabs()
- const box=$('ecoBody');if(!box)return
+ if(workspace==='mcp')return
+ if(workspace==='eco')renderEcoTabs()
+ const box=$(workspace==='skills'?'skillsBody':'ecoBody')
+ box.className=workspace==='eco'?'eco-body'+(ecoTab==='rules'?' eco-columns':''):''
  box.replaceChildren()
  if(ecoLoading&&!ecoData){put(box,'p','正在只读扫描 Codex / Antigravity / Claude Code / DeepSeek Harness / ~/.agents…');return}
  if(!ecoData){put(box,'p','尚未加载生态扫描结果，请点击「重新扫描」。');return}
- if(ecoTab==='overview')renderEcoOverview(box)
- else if(ecoTab==='skills')renderEcoSkills(box)
+ if(workspace==='skills')renderEcoSkills(box)
+ else if(ecoTab==='overview')renderEcoOverview(box)
  else if(ecoTab==='rules')renderEcoRules(box)
  else if(ecoTab==='ledger')renderEcoLedger(box)
  else if(ecoTab==='mcp')renderEcoMcp(box)
+ scanControls()
 }
 function renderEcoOverview(box){
  const s=ecoData.summary||{}
@@ -1532,7 +1643,7 @@ async function skillRequest(payload){
 }
 async function saveSkill(sk,patch,editor=false){
  if(!ready||busy||ecoLoading)return
- busy=true
+ busy=true;scanControls()
  try{
   const res=await skillRequest({action:'skill-meta',name:sk.name,patch})
   if(!res.ok)throw Error()
@@ -1549,8 +1660,8 @@ async function saveSkill(sk,patch,editor=false){
   if(editor)$('skillError').textContent=msg
   else setEcoStatus(msg)
   return
- }finally{busy=false}
- if(ecoTab==='skills')renderEco()
+ }finally{busy=false;scanControls()}
+ if(workspace==='skills')renderEco()
 }
 function editSkill(sk){
  if(busy||ecoLoading)return
@@ -1592,12 +1703,12 @@ function batchSkills(rows,to){
   detail:headNote+'\n\n'+details.join('\n'),
   onConfirm:async()=>{
    if(busy||ecoLoading||!ready)return
-   busy=true
+   busy=true;scanControls()
    try{
     const r=await skillRequest({action:'skill-sync-batch',to,items,overwrite:false})
     setEcoStatus('已补齐 '+r.synced.length+' 项 · 跳过 '+r.skipped.length+' 项 · 失败 '+r.failed.length+' 项 '+r.failed.map(f=>f.name).join('、'))
    }catch{setEcoStatus('补齐失败，请检查目标、权限及 8 MiB 上限。');return}
-   finally{busy=false}
+   finally{busy=false;scanControls()}
    await refreshEco(true)
   }})
 }
@@ -1613,6 +1724,13 @@ function renderEcoSkills(box){
   ['host','宿主',Object.entries(ECO_NAMES)],['origin','性质',[['user','用户自装'],['plugin','插件附带']]],
   ['status','状态',[['drift','存在漂移'],['single','仅单来源'],['same','多来源一致'],['favorite','已收藏'],['heavy','重载']]],
   ['category','分类',[...categories]],['tag','标签',[...tags]]]
+ const kpis=put(box,'div','','eco-kpis skill-kpis')
+ const coverage=new Set(skills.flatMap(sk=>sk.agents)).size
+ for(const [title,value] of [['唯一技能',skills.length],['存在漂移',skills.filter(sk=>sk.drift).length],
+  ['已收藏',skills.filter(sk=>sk.favorite).length],['重载',skills.filter(sk=>sk.heavy).length],['来源覆盖',coverage+'/5']]){
+  const cell=put(kpis,'div','','eco-kpi')
+  put(cell,'small',title);put(cell,'strong',String(value))
+ }
  const panel=put(box,'div','','eco-sec eco-card skill-tools'),head=put(panel,'div','','row')
  const q=put(head,'input','');q.id='ecoSkillQ';q.placeholder='搜索技能、插件、标签或备注';q.ariaLabel=q.placeholder;q.value=v.q
  function select(root,title,entries,value,change){
@@ -1624,6 +1742,7 @@ function renderEcoSkills(box){
  const sorts={name:()=>0,count:(a,b)=>b.count-a.count,drift:(a,b)=>+!!b.drift- +!!a.drift,size:(a,b)=>b.size-a.size,favorite:(a,b)=>+b.favorite- +a.favorite}
  select(head,'排序',[['name','名称'],['count','覆盖来源数'],['drift','漂移优先'],['size','体积'],['favorite','收藏优先']],v.sort,id=>{v.sort=id;draw()})
  btn(head,'重置筛选',()=>{v.filters={};q.value=v.q='';v.closed.clear();draw()},'ghost')
+ const bar=put(head,'div','','row')
  const controls=new Map()
  for(const [key,title,entries] of facets){
   if(!entries.some(([id])=>id===v.filters[key]))delete v.filters[key]
@@ -1652,10 +1771,9 @@ function renderEcoSkills(box){
  let rows=[]
  btn(actions,'批量补齐当前筛选结果',()=>batchSkills(rows,v.target),'primary')
  put(actions,'small','仅 SKILL.md · 不覆盖')
- const views=put(box,'div','','eco-sec'),bar=put(views,'div','','row')
  const groups=[['category','按功能'],['host','按宿主'],['origin','按性质'],['flat','平铺']]
  const buttons=groups.map(([id,label])=>btn(bar,label,()=>{v.group=id;draw()}))
- const summary=put(bar,'small','');summary.id='ecoSkillSummary';summary.setAttribute('aria-live','polite')
+ const summary=put(actions,'small','');summary.id='ecoSkillSummary';summary.setAttribute('aria-live','polite')
  const results=put(box,'div','','eco-list');results.id='ecoSkillResults'
  function draw(){
   const words=v.q.trim().toLowerCase().split(/\s+/)
@@ -1673,13 +1791,13 @@ function renderEcoSkills(box){
   buttons.forEach((b,i)=>{b.className=groups[i][0]===v.group?'sel':'ghost';b.setAttribute('aria-pressed',String(b.className==='sel'))})
   results.replaceChildren()
   if(!rows.length)put(results,'p','没有匹配的技能','empty')
-  if(v.group==='flat')return renderSkillCards(results,rows,detectedIds)
+  if(v.group==='flat')return renderSkillCards(put(results,'div','','skill-grid'),rows,detectedIds)
   for(const [id,label] of facets.find(([k])=>k===v.group)[2]){
    const members=rows.filter(s=>s.facets[v.group].includes(id))
    if(!members.length)continue
    const key=v.group+':'+id
    const b=btn(results,'',()=>{v.closed.has(key)?v.closed.delete(key):v.closed.add(key);toggle()},'skill-group')
-   const list=put(results,'div','','eco-list')
+   const list=put(results,'div','','skill-grid')
    function toggle(){
     const open=!v.closed.has(key)
     b.textContent=(open?'▾ ':'▸ ')+label+' · '+members.length
@@ -1701,24 +1819,25 @@ function renderEcoSkills(box){
 function renderSkillCards(list,skills,detectedIds){
  for(const sk of skills){
   const item=put(list,'div','','eco-item eco-skill')
-  const top=put(item,'div','','eco-item-top')
-  const titleWrap=put(top,'div','','row')
+  const top=put(item,'div','','skill-head')
+  const icon={hardware:'chip',frontend:'layers',development:'code',browser:'browser',data:'wave',
+   research:'book',documents:'book',orchestration:'branch',ops:'plug'}[sk.category]
+  drawIcon(put(top,'span','','skill-icon'),paths[icon]||paths.cube,22,1.7)
+  const titleWrap=put(top,'div','')
   put(titleWrap,'strong',sk.display_name||sk.name)
-  put(titleWrap,'span',sk.name,'rail-pill')
-  if(sk.drift)put(titleWrap,'span','存在漂移','rail-pill warn')
+  put(titleWrap,'div',sk.name,'eco-path')
   const star=btn(top,sk.favorite?'★ 已收藏':'☆ 收藏',()=>saveSkill(sk,{favorite:!sk.favorite}),'ghost')
   star.setAttribute('aria-pressed',String(sk.favorite))
-  put(top,'small','覆盖 '+sk.count+' 个来源 · '+formatSize(sk.size))
+  put(item,'small','覆盖 '+sk.count+' 个来源 · '+formatSize(sk.size))
   const labels=put(item,'div','','eco-pills')
   put(labels,'span',sk.label,'rail-pill ok')
+  put(labels,'span',({manual:'手动',custom:'自定义'}[sk.effective_category_source]||'自动')+'分类','rail-pill')
+  if(sk.drift)put(labels,'span','存在漂移','rail-pill warn')
   if(sk.heavy)put(labels,'span','重载','rail-pill warn')
   for(const t of sk.tags)put(labels,'span',t,'rail-pill')
   if(sk.meta.note)put(item,'small','备注 · '+[...sk.meta.note].slice(0,60).join('')+([...sk.meta.note].length>60?'…':''))
-  const tools=put(item,'div','','row')
-  btn(tools,'详情',()=>skillDetails(sk),'ghost')
-  btn(tools,'分类与标签',()=>editSkill(sk),'ghost')
   if(sk.description)put(item,'small',sk.description)
-  const pills=put(item,'div','','eco-pills')
+  const pills=put(item,'div','','skill-matrix')
   for(const aid of ['codex','antigravity','claude','dsh','agents']){
    const info=sk.sources?.[aid]
    const lbl=ECO_NAMES[aid]||aid
@@ -1729,7 +1848,7 @@ function renderSkillCards(list,skills,detectedIds){
   const dstCandidates=detectedIds.filter(id=>!srcCandidates.includes(id)||sk.drift)
   if(srcCandidates.length&&dstCandidates.length){
    const bar=put(item,'div','','eco-sync')
-   put(bar,'small','安全同步：')
+   bar.setAttribute('aria-label','安全同步')
    const srcSel=put(bar,'select','');srcSel.ariaLabel=sk.name+' 同步来源'
    for(const sid of srcCandidates)put(srcSel,'option',ECO_NAMES[sid]||sid).value=sid
    srcSel.value=srcCandidates[0]||''
@@ -1758,7 +1877,7 @@ function renderSkillCards(list,skills,detectedIds){
      detail:'来源：'+srcPath+'\n目标：'+dstPath+'\n\n仅原子复制单个 SKILL.md 文件（≤256 KiB），默认不覆盖同名文件，目标 Agent 根目录不存在时不自动创建，绝不执行任何脚本。',
      onConfirm:async()=>{
       if(busy)return
-      busy=true;if($('ecoRefresh'))$('ecoRefresh').disabled=true
+      busy=true;scanControls()
       setEcoStatus('正在同步 '+sk.name+'…')
       let synced=false
       try{
@@ -1769,12 +1888,15 @@ function renderSkillCards(list,skills,detectedIds){
        if(res.ok){synced=true;setEcoStatus('已同步 '+sk.name+' → '+res.target);toast('技能已同步：'+sk.name)}
        else{setEcoStatus(res.message||'未写入：'+res.status);toast(res.message||'同步已跳过')}
       }catch{setEcoStatus('同步失败，请检查目标目录与权限。')}
-      finally{busy=false;if($('ecoRefresh'))$('ecoRefresh').disabled=!ready||busy}
+      finally{busy=false;scanControls()}
       if(synced)await refreshEco(true)
      }
     })
-   },'primary').disabled=!ready||busy
+   },'primary').dataset.ecoAction='sync'
   }
+  const tools=put(item,'div','','skill-actions')
+  btn(tools,'详情',()=>skillDetails(sk),'ghost')
+  btn(tools,'分类与标签',()=>editSkill(sk),'ghost')
  }
 }
 function renderEcoRules(box){
@@ -1815,7 +1937,7 @@ function renderEcoRules(box){
 }
 function renderEcoLedger(box){
  put(box,'p','上下文总账按「规则 + 技能索引 + 当前宿主实测 MCP」三维粗估（UTF-8 字节 ÷ 4）。非当前管理宿主或含未测服务时明确标注「MCP 未测 / 部分合计」，绝不伪造数据。')
- const list=put(box,'div','','eco-list')
+ const list=put(box,'div','','eco-list eco-columns')
  for(const item of ecoData.ledger||[]){
   const row=put(list,'div','','eco-item')
   const top=put(row,'div','','eco-item-top')
@@ -1874,7 +1996,8 @@ function renderEcoMcp(box){
   const enableAllCb=put(optRow,'input','');enableAllCb.type='checkbox';enableAllCb.checked=data.harness==='antigravity'
   put(optRow,'span','导入时自动启用（不继承原宿主的停用状态）')
   const actRow=put(sec1,'div','','row')
-  btn(actRow,'导入选中项到当前宿主',()=>{
+  const importButton=btn(actRow,'导入选中项到当前宿主',()=>{
+   if(busy||ecoLoading)return
    const ids=checks.filter(([,c])=>c.checked).map(([id])=>id)
    if(!ids.length){setEcoStatus('请先勾选至少一项可导入的外部 MCP 服务。');return}
    const targetCfg=data.harness==='antigravity'?'Antigravity mcp_config.json':'Codex config.toml'
@@ -1883,7 +2006,7 @@ function renderEcoMcp(box){
     detail:'拟导入服务（'+ids.length+' 项）：'+ids.join('、')+'\n目标配置：'+targetCfg+'\n\n安全保证：不复制任何环境变量值，仅将合法键名写入 env_vars；写入前会在本机自动备份当前配置。',
     onConfirm:async()=>{
      if(busy)return
-     busy=true;if($('ecoRefresh'))$('ecoRefresh').disabled=true
+     busy=true;scanControls()
      setEcoStatus('正在导入选中 MCP 服务…')
      let done=false
      try{
@@ -1891,23 +2014,26 @@ function renderEcoMcp(box){
       const v=await rpc('tools/call',{name:'center_migrate',arguments:{key:payload,rev:data.rev}})
       if(v.isError)throw Error()
       const res=v.structuredContent||JSON.parse(v.content[0].text)
-      if(res.rows){data=res;measured.clear();tests.clear();syncChecks(data);render()}
+      if(res.rows){data=res;measured.clear();tests.clear();syncChecks(data)}
       const impN=res.imported?.length||0,skipList=Object.keys(res.skipped||{})
       const skipPart=skipList.length?'，跳过 '+skipList.length+' 项（'+skipList.join('、')+'）':''
       const envPart=res.env_keys?.length?'；请通过「配置环境变量」填写：'+res.env_keys.join('、'):''
       const msg=impN?'已导入 '+impN+' 项（来源：'+(ECO_NAMES[ecoMcpSource]||ecoMcpSource)+'）'+skipPart+envPart:'未导入新服务'+skipPart
       setEcoStatus(msg);toast(impN?'外部 MCP 导入完成':'未导入新服务');done=true
      }catch{setEcoStatus('导入失败，请刷新后重试。')}
-     finally{busy=false;if($('ecoRefresh'))$('ecoRefresh').disabled=!ready||busy}
+     finally{busy=false;render()}
      if(done)await refreshEco(true)
     }
    })
-  },'primary').disabled=!ready||busy||!checks.length
+  },'primary')
+  if(checks.length)importButton.dataset.ecoAction='import'
+  else importButton.disabled=true
  }
  const sec2=put(box,'div','','eco-sec')
  put(sec2,'h3','导出当前宿主为无密钥模板')
  const expBar=put(sec2,'div','','row')
  const runExport=async(target)=>{
+  if(busy||ecoLoading)return
   setEcoStatus('正在生成无密钥模板…')
   try{
    const payload=JSON.stringify({action:'export-external',source:target})
@@ -1920,8 +2046,8 @@ function renderEcoMcp(box){
    renderEco()
   }catch{setEcoStatus('导出模板失败，请稍后重试。')}
  }
- btn(expBar,'导出 Claude Code 模板 (~/.claude.json)',()=>runExport('claude')).disabled=!ready||busy
- btn(expBar,'导出 DeepSeek Harness 模板 (~/.dsh/mcp_connector.json)',()=>runExport('dsh')).disabled=!ready||busy
+ btn(expBar,'导出 Claude Code 模板 (~/.claude.json)',()=>runExport('claude')).dataset.ecoAction='export'
+ btn(expBar,'导出 DeepSeek Harness 模板 (~/.dsh/mcp_connector.json)',()=>runExport('dsh')).dataset.ecoAction='export'
  if(ecoExportMeta)put(sec2,'small',ecoExportMeta)
  put(sec2,'pre',ecoExportText,'eco-pre')
 }
@@ -1942,6 +2068,10 @@ function render(msg=''){
          if(v.isError)throw Error()
          data=v.structuredContent||JSON.parse(v.content[0].text)
          measured.clear();tests.clear();syncChecks(data)
+         ecoData=null;ecoExportText='';ecoExportMeta=''
+         ecoWanted=workspace!=='mcp'
+         if(ecoWanted)renderEco()
+         setEcoStatus()
          busy=false;render('已切换至 '+label+' 宿主视图。')
        }catch{busy=false;render('切换宿主失败。')}
      },active?'sel':'')
@@ -1949,13 +2079,12 @@ function render(msg=''){
    }
  }
  if($('migrateBtn'))$('migrateBtn').textContent=isAG?'从 Codex 同步':'Antigravity 迁移'
- $('summary').textContent='['+(isAG?'Antigravity':'Codex')+'] 已安装 '+installed.length+' · 已启用 '+installed.filter(r=>r.active).length+' · 用户配置 '+installed.filter(r=>r.origin==='用户配置').length+' · 客户端 / 插件 '+(data.warn?'未加载':installed.filter(r=>r.origin==='客户端 / 插件').length)+' · 工具声明'+budgetText()
  $('undo').disabled=!data.undo||busy||!ready;$('reload').disabled=busy||!ready
  $('note').dataset.has=msg||data.warn?'1':'0'
  $('note').textContent=msg||data.warn||(!ready?'正在连接 Codex…':tab==='精选市场'?'★ GitHub 仓库星数快照。手动配置项目请查看详情。':'启用状态来自配置，不代表连接成功。插件与客户端服务仅供查看。')
  for(const id of ['tabs','cats','grid'])$(id).replaceChildren()
  $('repo').disabled=$('profiles').disabled=busy||!ready
- if($('ecoBtn'))$('ecoBtn').disabled=busy||!ready
+ scanControls()
  const order=['嵌入式','电子设计','机械设计','开发工具','数据工具','资料与绘图','自定义']
  $('community').disabled=busy||!ready
  const rank=r=>order.includes(r.cat)?order.indexOf(r.cat):order.length
@@ -2164,6 +2293,7 @@ async function upgrade(key){
      btn(row,'检查更新',()=>upgrade('check')).disabled=running
      btn(row,s.auto?'关闭自动更新':'开启自动更新',()=>upgrade(s.auto?'disable':'enable')).disabled=running
      if(s.previous)btn(row,'回退至 v'+s.previous,()=>{
+       panel.close()
        $('modal').dataset.tone='danger'
        $('heading').textContent='回退至 v'+s.previous
        $('detail').textContent='将切换回上一版本并关闭自动更新。完成后请完全退出并重启 Codex。'
@@ -2186,7 +2316,17 @@ $('cancel').onclick=()=>$('modal').close()
 if($('infoClose'))$('infoClose').onclick=()=>{$('info').close();$('body').replaceChildren()}
 if($('cmdBtn'))$('cmdBtn').onclick=()=>openPalette()
 if($('ecoBtn'))$('ecoBtn').onclick=()=>openEco('overview')
-if($('ecoClose'))$('ecoClose').onclick=()=>closeEco()
+for(const [key,id] of workspaces)$(id).onclick=()=>switchWorkspace(key)
+$('workspaceSwitch').onkeydown=e=>{
+ const i=workspaces.findIndex(([key])=>key===workspace),n=workspaces.length
+ const j={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key]
+ if(!Number.isInteger(j))return
+ e.preventDefault?.()
+ switchWorkspace(workspaces[j][0])
+ $(workspaces[j][1]).focus()
+}
+switchWorkspace('mcp')
+$('skillsRefresh').onclick=()=>refreshEco()
 if($('ecoRefresh'))$('ecoRefresh').onclick=()=>refreshEco()
 if($('paletteQ')){
  $('paletteQ').oninput=()=>{palIndex=0;renderPalette()}
@@ -2198,32 +2338,29 @@ if($('paletteQ')){
   else if(e.key==='Escape'){e.preventDefault?.();closePalette()}
  }
 }
+function dialogOpen(){return ['modal','info','palette','skillMetaDlg'].some(id=>$(id).open)}
 addEventListener('keydown',e=>{
  const key=e.key||''
- if($('skillMetaDlg')?.open||($('eco')?.open&&$('info').open)){
-  if((e.ctrlKey||e.metaKey)&&key.toLowerCase()==='k')e.preventDefault?.()
+ const command=(e.ctrlKey||e.metaKey)&&!e.altKey&&key.toLowerCase()==='k'
+ if(dialogOpen()){
+  if(command)e.preventDefault?.()
+  if(key==='Escape'&&!e.isComposing&&e.keyCode!==229&&$('palette').open){e.preventDefault?.();closePalette()}
   return
  }
- if((e.ctrlKey||e.metaKey)&&!e.altKey&&key.toLowerCase()==='k'){
-  e.preventDefault?.()
-  if($('palette').open)closePalette()
-  else openPalette()
-  return
- }
- if(key==='Escape'&&!e.isComposing&&e.keyCode!==229&&$('palette').open){e.preventDefault?.();closePalette();return}
- if(key==='Escape'&&!e.isComposing&&e.keyCode!==229&&$('eco')?.open&&!$('modal').open){e.preventDefault?.();closeEco();return}
- if(key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+ if(command){e.preventDefault?.();openPalette();return}
+ if(key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&workspace!=='eco'){
   const t=e.target,tag=t?.tagName?.toUpperCase?.()
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||t?.isContentEditable)return
-  if($('palette').open||$('modal').open||$('info').open||$('eco')?.open)return
+  const input=$(workspace==='skills'?'ecoSkillQ':'q')
+  if(!input)return
   e.preventDefault?.()
-  $('q').focus?.();$('q').select?.()
+  input.focus?.();input.select?.()
  }
 })
 $('q').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&$('q').value){e.preventDefault?.();$('q').value='';render()}}
 $('undo').onclick=()=>ask('undo',null,'撤销上次更改')
 $('reload').onclick=()=>data.channel?run('sync',{id:data.channel}):run('list')
-if(typeof setInterval==='function')setInterval(()=>{if(ready&&!busy&&data.channel&&!document.hidden&&!$('modal').open&&!$('info').open&&!$('palette').open&&!$('eco')?.open)run('sync',{id:data.channel})},300000)
+if(typeof setInterval==='function')setInterval(()=>{if(ready&&!busy&&data.channel&&!document.hidden&&!dialogOpen())run('sync',{id:data.channel})},300000)
 $('q').oninput=()=>render()
 initPrefsUI()
 render()

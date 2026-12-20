@@ -24,18 +24,18 @@ window.__ModuleLoader__.load({
 
     var DICT = {
       zh: {
-        nav: 'MCP 生态中枢',
-        title: 'MCP 生态中枢',
-        subtitle: '跨 Agent 管理 Codex / Antigravity / Claude Code / DSH 的 MCP、Skills、规则与上下文总账',
+        nav: 'MCP & Skills 中枢',
+        title: 'MCP & Skills 中枢',
+        subtitle: '多 Agent 能力管理台 · Codex / Antigravity / Claude Code / DSH',
         reload: '重新加载',
         openTab: '新标签打开',
         loading: '正在启动本地生态中枢引擎…',
         failed: '无法连接本地 MCP 生态中枢后端，请确认本机已安装 Python 3 并重试。',
       },
       en: {
-        nav: 'MCP Ecosystem Hub',
-        title: 'MCP Ecosystem Hub',
-        subtitle: 'Manage MCP servers, Skills, rules, hooks and context ledgers across Codex, Antigravity, Claude Code and DSH',
+        nav: 'MCP & Skills Hub',
+        title: 'MCP & Skills Hub',
+        subtitle: 'Integrated MCP & Skills workspace for Codex, Antigravity, Claude Code and DSH',
         reload: 'Reload',
         openTab: 'Open in tab',
         loading: 'Starting local Ecosystem Hub backend...',

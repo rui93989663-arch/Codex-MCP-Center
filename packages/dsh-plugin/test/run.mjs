@@ -129,6 +129,13 @@ try {
     assert(html.includes('MCP 管理中心'));
     assert(html.includes(`v${pkg.version}`));
     assert(html.includes('id="eco"'));
+    assert(html.includes('MCP &amp; Skills 中枢'));
+    for (const id of ['workspaceSwitch', 'wsMcp', 'wsSkills', 'wsEco', 'mcpWorkspace', 'skillsWorkspace', 'skillsBody', 'skillsRefresh']) {
+      assert(html.includes('id="' + id + '"'));
+    }
+    assert(html.includes('<section id="eco"'));
+    assert(!html.includes('<dialog id="eco"') && !html.includes('ecoClose'));
+    assert.equal((html.match(/<dialog /g) || []).length, 4);
     assert(html.includes('ecoSkillQ'));
     assert(html.includes('id="skillMetaDlg"'));
     assert(html.includes('skill-sync-batch'));
